@@ -7,9 +7,6 @@ import kfu.itis.maslennikov.model.entity.Player;
 
 import java.util.*;
 
-/**
- * Состояние игры на сервере
- */
 public class GameState {
     private Player player1;
     private Player player2;
@@ -23,10 +20,7 @@ public class GameState {
         bullets = new ArrayList<>();
         roundActive = false;
     }
-    
-    /**
-     * Сброс раунда с новой картой
-     */
+
     public void resetRound(String mapName) {
         this.currentMap = new GameMap(mapName);
         player1.reset(100, 500);
@@ -34,10 +28,7 @@ public class GameState {
         bullets.clear();
         roundActive = true;
     }
-    
-    /**
-     * Обновление состояния игры
-     */
+
     public void update() {
         List<PlatformTile> platforms = currentMap.getPlatforms();
         
@@ -76,10 +67,7 @@ public class GameState {
                bullet.getY() >= player.getY() &&
                bullet.getY() <= player.getY() + player.getSize();
     }
-    
-    /**
-     * Сериализация состояния для отправки клиентам
-     */
+
     public String serialize() {
         StringBuilder sb = new StringBuilder();
         

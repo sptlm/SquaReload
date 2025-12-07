@@ -5,25 +5,16 @@ import kfu.itis.maslennikov.model.entity.PlatformTile;
 
 import java.util.*;
 
-/**
- * Клиентская версия состояния игры
- */
 public class ClientGameState {
     private float player1X, player1Y, player1Health, player1Size;
     private float player2X, player2Y, player2Health, player2Size;
     private List<float[]> bullets = new ArrayList<>();
     private GameMap currentMap;
-    
-    /**
-     * Загрузка карты по имени
-     */
+
     public void loadMap(String mapName) {
         this.currentMap = new GameMap(mapName);
     }
-    
-    /**
-     * Десериализация состояния от сервера
-     */
+
     public void deserialize(String data) {
         String[] parts = data.split(";");
         

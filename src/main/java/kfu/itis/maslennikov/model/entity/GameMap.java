@@ -47,17 +47,20 @@ public class GameMap {
                 break;
                 
             case CHAOS:
-                platforms.add(new PlatformTile(0, 580, 800, 400));
-                platforms.add(new PlatformTile(100, 400, 80, 20));
-                platforms.add(new PlatformTile(450, 500, 80, 20));
+                //Земля
+                platforms.add(new PlatformTile(0, 580, 800, 20));
+                // 1 слой
+                platforms.add(new PlatformTile(520, 500, 80, 20));
+                platforms.add(new PlatformTile(200, 500, 80, 20));
+                // 2 слой
+                platforms.add(new PlatformTile(150, 400, 80, 20));
                 platforms.add(new PlatformTile(350, 400, 80, 20));
-                platforms.add(new PlatformTile(350, 500, 80, 20));
-                platforms.add(new PlatformTile(300, 300, 80, 20));
-                platforms.add(new PlatformTile(520, 300, 80, 20));
                 platforms.add(new PlatformTile(620, 400, 80, 20));
+                // 3 слой
+                platforms.add(new PlatformTile(200, 300, 80, 20));
+                platforms.add(new PlatformTile(580, 300, 80, 20));
                 break;
         }
-        
         return platforms;
     }
 
