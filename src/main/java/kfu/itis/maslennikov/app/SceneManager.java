@@ -31,8 +31,16 @@ public class SceneManager {
         });
     }
 
+    private void setDefaultCloseHandler() {
+        primaryStage.setOnCloseRequest(e -> {
+            cleanup();
+            Platform.exit();
+        });
+    }
+
     public void showMainMenu() {
         cleanup();
+        setDefaultCloseHandler();
         MainMenuScene mainMenu = new MainMenuScene(this);
         primaryStage.setScene(mainMenu.getScene());
         primaryStage.setTitle("Squares - Main Menu");
@@ -40,6 +48,7 @@ public class SceneManager {
     }
 
     public void showServerSetup() {
+        setDefaultCloseHandler();
         ServerSetupScene serverSetup = new ServerSetupScene(this);
         primaryStage.setScene(serverSetup.getScene());
         primaryStage.setTitle("Server Setup");
@@ -47,6 +56,7 @@ public class SceneManager {
     }
 
     public void showClientSetup() {
+        setDefaultCloseHandler();
         ClientSetupScene clientSetup = new ClientSetupScene(this);
         primaryStage.setScene(clientSetup.getScene());
         primaryStage.setTitle("Connect to Server");

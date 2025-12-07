@@ -14,6 +14,8 @@ public class GameClient {
     private Socket socket;
     private ClientThread clientThread;
 
+    private volatile boolean intentionalDisconnect = false;
+
     public GameClient(GameApplication gameApplication) {
         this.gameApplication = gameApplication;
     }
@@ -46,6 +48,7 @@ public class GameClient {
     }
 
     public void disconnect() {
+        intentionalDisconnect = true;
         try {
             if (socket != null && !socket.isClosed()) {
                 socket.close();
@@ -78,7 +81,9 @@ public class GameClient {
                     gameClient.gameApplication.handleServerMessage(message);
                 }
             } catch (IOException e) {
-                gameClient.gameApplication.onConnectionLost();
+                if (!gameClient.intentionalDisconnect) {
+                    gameClient.gameApplication.onConnectionLost();
+                }
             }
         }
     }

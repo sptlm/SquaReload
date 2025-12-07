@@ -18,19 +18,19 @@ public class MainMenuScene {
     }
     
     private void createScene() {
-        Label titleLabel = new Label("PLATFORMER SHOOTER");
+        Label titleLabel = new Label("SQUARES");
         titleLabel.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
         
         Button hostButton = new Button("Host Game (Start Server)");
-        hostButton.setPrefWidth(220);
+        hostButton.setPrefWidth(200);
         hostButton.setOnAction(e -> sceneManager.showServerSetup());
         
         Button joinButton = new Button("Join Game (Connect)");
-        joinButton.setPrefWidth(220);
+        joinButton.setPrefWidth(200);
         joinButton.setOnAction(e -> sceneManager.showClientSetup());
         
         Button exitButton = new Button("Exit");
-        exitButton.setPrefWidth(220);
+        exitButton.setPrefWidth(200);
         exitButton.setOnAction(e -> sceneManager.getPrimaryStage().close());
         
         VBox layout = new VBox(20);

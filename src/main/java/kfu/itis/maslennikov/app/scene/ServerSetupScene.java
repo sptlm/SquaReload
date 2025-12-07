@@ -73,7 +73,7 @@ public class ServerSetupScene {
             startButton, backButton
         );
         
-        scene = new Scene(layout, 400, 400);
+        scene = new Scene(layout, 400, 350);
     }
     
     private void showAlert(String title, String content) {

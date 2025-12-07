@@ -81,8 +81,12 @@ public class GameApplication {
         stage.show();
         
         canvas.requestFocus();
-        
-        stage.setOnCloseRequest(e -> cleanup());
+
+        stage.setOnCloseRequest(e -> {
+            e.consume(); // Отменяет стандартное закрытие окна
+            cleanup();
+            sceneManager.showMainMenu();
+        });
         
         startRenderLoop();
         
@@ -191,7 +195,13 @@ public class GameApplication {
     
     private void handleGameEnd(String data) {
         String[] scores = data.split(":");
-        showGameEndDialog(Integer.parseInt(scores[0]), Integer.parseInt(scores[1]));
+        int score1 = Integer.parseInt(scores[0]);
+        int score2 = Integer.parseInt(scores[1]);
+        if (score1 == -1 && score2 == -1) {
+            showPlayerLeftDialog();
+            return;
+        }
+        showGameEndDialog(score1, score2);
     }
     
     private void updateHP() {
@@ -337,6 +347,24 @@ public class GameApplication {
             sceneManager.showMainMenu();
         });
         
+        alert.show();
+    }
+
+    private void showPlayerLeftDialog() {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Game stoped!");
+        alert.setHeaderText("Opponent left!");
+
+        alert.setContentText("\n\nFinal Score:\nYou: " + myCycleWins +
+                "\nOpponent: " + opponentCycleWins +
+                "\n\nReturning to main menu...");
+
+        // По закрытию диалога возвращаемся в меню
+        alert.setOnHidden(e -> {
+            cleanup();
+            sceneManager.showMainMenu();
+        });
+
         alert.show();
     }
 

@@ -19,6 +19,8 @@ public class GameServer {
     private GameState gameState;
     private boolean running = true;
 
+    private ScheduledExecutorService gameLoopExecutor;
+
     // Счетчики побед в раундах и циклах
     private int[] winsInCycle = new int[2];
     private int[] totalCycleWins = new int[2]; // Победы в циклах
@@ -39,8 +41,15 @@ public class GameServer {
                 Socket socket = serverSocket.accept();
                 ClientHandler handler = new ClientHandler(socket, clients.size());
                 clients.add(handler);
-                new Thread(handler).start();
+                Thread clientThread = new Thread(handler);
+                clientThread.setDaemon(true);
+                clientThread.start();
+
                 System.out.println("Player " + clients.size() + " connected");
+            }
+
+            if (!running) {
+                return;
             }
 
             for (int i = 0; i < clients.size(); i++) {
@@ -50,6 +59,8 @@ public class GameServer {
             startNewCycle();
             startGameLoop();
 
+        } catch (SocketException e) {
+            System.out.println("Socket closed, player awaiting finished");
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -72,8 +83,12 @@ public class GameServer {
     }
 
     private void startGameLoop() {
-        ScheduledExecutorService executor = Executors.newScheduledThreadPool(1);
-        executor.scheduleAtFixedRate(() -> {
+        gameLoopExecutor = Executors.newScheduledThreadPool(1);
+        gameLoopExecutor.scheduleAtFixedRate(() -> {
+            if(!running) {
+                return;
+            }
+
             if (gameState.isRoundActive()) {
                 gameState.update();
 
@@ -116,13 +131,12 @@ public class GameServer {
 
         if (currentCycle >= totalCycles) {
             try {
-                Thread.sleep(3000);
-
+                Thread.sleep(2000);
                 int finalScore1 = totalCycleWins[0];
                 int finalScore2 = totalCycleWins[1];
                 broadcast(MessageType.GAME_END, finalScore1 + ":" + finalScore2);
 
-                Thread.sleep(10000);
+                Thread.sleep(3000);
                 shutdown();
             } catch (InterruptedException e) {
                 e.printStackTrace();
@@ -181,18 +195,45 @@ public class GameServer {
     }
 
     public void shutdown() {
+        System.out.println("Shutting down server...");
         running = false;
+
         try {
-            for (ClientHandler client : clients) {
-                client.close();
+            if (gameLoopExecutor != null && !gameLoopExecutor.isShutdown()) {
+                System.out.println("Stopping game loop executor...");
+                gameLoopExecutor.shutdownNow(); // Принудительная остановка
+
+                try {
+                    // Ждем завершения с таймаутом
+                    if (!gameLoopExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
+                        System.out.println("Game loop executor didn't terminate in time");
+                    } else {
+                        System.out.println("Game loop executor stopped");
+                    }
+                } catch (InterruptedException e) {
+                    System.out.println("Interrupted while waiting for executor termination");
+                    gameLoopExecutor.shutdownNow();
+                    Thread.currentThread().interrupt();
+                }
             }
 
-            if (serverSocket != null) {
+            System.out.println("Closing client connections...");
+            for (ClientHandler client : clients) {
+                try {
+                    client.close();
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+            clients.clear();
+
+            if (serverSocket != null && !serverSocket.isClosed()) {
+                System.out.println("Closing server socket...");
                 serverSocket.close();
             }
 
-            System.out.println("Server shut down");
-            System.exit(0);
+            System.out.println("Server shut down successfully");
+
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -217,13 +258,28 @@ public class GameServer {
                 in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
                 String message;
-                while ((message = in.readLine()) != null) {
+                while ((message = in.readLine()) != null && running) {
                     handleMessage(message);
                 }
+
+                // Если вышли из цикла (readLine вернул null), значит клиент отключился
+                if (running) {
+                    System.out.println("Player " + playerId + " disconnected (connection closed)");
+                    handlePlayerDisconnect();
+                }
+
             } catch (IOException e) {
-                System.out.println("Player " + playerId + " disconnected");
-                shutdown();
+                if (running) {
+                    System.out.println("Player " + playerId + " disconnected (connection lost)");
+                    handlePlayerDisconnect();
+                }
             }
+        }
+
+        private void handlePlayerDisconnect() {
+            // Уведомляем других игроков и завершаем игру
+            broadcast(MessageType.GAME_END, "-1:-1");
+            shutdown();
         }
 
         private void handleMessage(String message) {
@@ -233,16 +289,22 @@ public class GameServer {
 
             switch (type) {
                 case MOVE:
-                    player.setMovement(data);
+                    if (gameState.isRoundActive()) {
+                        player.setMovement(data);
+                    }
                     break;
                 case JUMP:
-                    player.jump();
+                    if (gameState.isRoundActive()) {
+                        player.jump();
+                    }
                     break;
                 case SHOOT:
-                    String[] coords = data.split(",");
-                    float targetX = Float.parseFloat(coords[0]);
-                    float targetY = Float.parseFloat(coords[1]);
-                    player.shoot(targetX, targetY);
+                    if (gameState.isRoundActive()){
+                        String[] coords = data.split(",");
+                        float targetX = Float.parseFloat(coords[0]);
+                        float targetY = Float.parseFloat(coords[1]);
+                        player.shoot(targetX, targetY);
+                    }
                     break;
                 case POWERUP_SELECTED:
                     String[] powerup = data.split(":");
