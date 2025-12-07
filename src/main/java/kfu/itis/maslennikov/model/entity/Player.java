@@ -86,7 +86,7 @@ public class Player {
         // Проверяем, находится ли игрок над платформой
         if (x + size > platformTile.getX() && x < platformTile.getX() + platformTile.getWidth()) {
             // Приземление сверху
-            if (y + size >= platformTile.getY() && y + size <= platformTile.getY() + platformTile.getHeight() && vy >= 0) {
+            if (y + size >= platformTile.getY() && y + size - vy <= platformTile.getY() + platformTile.getHeight() && vy >= 0) {
                 y = platformTile.getY() - size;
                 vy = 0;
                 return true;

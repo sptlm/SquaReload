@@ -259,9 +259,9 @@ public class GameApplication {
         gc.setFill(Color.DARKGRAY);
         gc.fillRect(x, y - 10, size, 5);
         
-        gc.setFill(Color.LIGHTGREEN);
+        gc.setFill(Color.LAWNGREEN);
         float healthPercent = health / 100.0f;
-        gc.fillRect(x, y - 10, size * healthPercent, 5);
+        gc.fillRect(x + size/2 * (1-healthPercent), y - 10, size * healthPercent, 5);
         
         if (playerId == myPlayerId) {
             gc.setFill(Color.WHITE);
