@@ -73,14 +73,18 @@ public class ServerSetupScene {
         VBox layout = new VBox(15);
         layout.setAlignment(Pos.CENTER);
         layout.setPadding(new Insets(40));
-        layout.getChildren().addAll(
-                titleLabel,
-                portLabel, portField,
-                cyclesLabel, cyclesSpinner,
-                roundsLabel, roundsSpinner,
-                startButton, backButton
-        );
-        
+        layout.getChildren()
+                .addAll(
+                        titleLabel,
+                        portLabel,
+                        portField,
+                        cyclesLabel,
+                        cyclesSpinner,
+                        roundsLabel,
+                        roundsSpinner,
+                        startButton,
+                        backButton);
+
         scene = new Scene(layout, 400, 350);
     }
 

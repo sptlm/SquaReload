@@ -1,14 +1,13 @@
 package kfu.itis.maslennikov.server;
 
-import kfu.itis.maslennikov.model.entity.GameMap;
-import kfu.itis.maslennikov.model.GameState;
-import kfu.itis.maslennikov.model.entity.Player;
-import kfu.itis.maslennikov.protocol.MessageType;
-
 import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
+import kfu.itis.maslennikov.model.GameState;
+import kfu.itis.maslennikov.model.entity.GameMap;
+import kfu.itis.maslennikov.model.entity.Player;
+import kfu.itis.maslennikov.protocol.MessageType;
 
 public class GameServer {
     private int port;
@@ -88,22 +87,26 @@ public class GameServer {
 
     private void startGameLoop() {
         gameLoopExecutor = Executors.newScheduledThreadPool(1);
-        gameLoopExecutor.scheduleAtFixedRate(() -> {
-            if (!running) {
-                return;
-            }
+        gameLoopExecutor.scheduleAtFixedRate(
+                () -> {
+                    if (!running) {
+                        return;
+                    }
 
-            if (gameState.isRoundActive()) {
-                gameState.update();
+                    if (gameState.isRoundActive()) {
+                        gameState.update();
 
-                if (gameState.getPlayer1().getHealth() <= 0 ||
-                        gameState.getPlayer2().getHealth() <= 0) {
-                    handleRoundEnd();
-                }
-            }
+                        if (gameState.getPlayer1().getHealth() <= 0
+                                || gameState.getPlayer2().getHealth() <= 0) {
+                            handleRoundEnd();
+                        }
+                    }
 
-            broadcast(MessageType.GAME_STATE, gameState.serialize());
-        }, 0, 16, TimeUnit.MILLISECONDS);
+                    broadcast(MessageType.GAME_STATE, gameState.serialize());
+                },
+                0,
+                16,
+                TimeUnit.MILLISECONDS);
     }
 
     private void handleRoundEnd() {
@@ -164,9 +167,8 @@ public class GameServer {
 
         for (int i = 0; i < 3; i++) {
             String type = types[random.nextInt(types.length)];
-            float value = 1.0f + (type.equals("SIZE") ?
-                    -0.05f - random.nextFloat() * 0.15f :
-                    0.1f + random.nextFloat() * 0.3f);
+            float value = 1.0f
+                    + (type.equals("SIZE") ? -0.05f - random.nextFloat() * 0.15f : 0.1f + random.nextFloat() * 0.3f);
             if (i > 0) sb.append(",");
             sb.append(type).append(":").append(value);
         }

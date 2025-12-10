@@ -1,5 +1,7 @@
 package kfu.itis.maslennikov.app;
 
+import java.util.HashSet;
+import java.util.Set;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -18,15 +20,12 @@ import kfu.itis.maslennikov.model.ConnectionConfig;
 import kfu.itis.maslennikov.model.entity.PlatformTile;
 import kfu.itis.maslennikov.protocol.MessageType;
 
-import java.util.HashSet;
-import java.util.Set;
-
 public class GameApplication {
-    private ConnectionConfig connectionConfig;
-    private SceneManager sceneManager;
-    private GameClient gameClient;
+    private final ConnectionConfig connectionConfig;
+    private final SceneManager sceneManager;
+    private final GameClient gameClient;
     private int myPlayerId = -1;
-    private ClientGameState gameState;
+    private final ClientGameState gameState;
 
     // UI компоненты
     private Stage stage;
@@ -45,12 +44,16 @@ public class GameApplication {
     private int opponentRoundWins = 0;
     private int roundsToWin = 2;
 
-    private Set<KeyCode> pressedKeys = new HashSet<>();
+    private final Set<KeyCode> pressedKeys = new HashSet<>();
 
     // Для стрельбы
     private boolean isShooting = false;
     private double lastMouseX = 400;
     private double lastMouseY = 300;
+
+    // Константы для игрового мира
+    private static final double GAME_WIDTH = 800;
+    private static final double GAME_HEIGHT = 600;
 
     // Для остановки игрового цикла
     private AnimationTimer gameLoop;
@@ -68,7 +71,7 @@ public class GameApplication {
 
         BorderPane root = new BorderPane();
 
-        // Используем ResizableCanvas вместо обычного Canvas
+        // Используем ResizableCanvas
         canvas = new ResizableCanvas();
         gc = canvas.getGraphicsContext2D();
         canvas.setFocusTraversable(true);
@@ -77,7 +80,7 @@ public class GameApplication {
         root.setCenter(canvas);
         root.setTop(infoPanel);
 
-        Scene scene = new Scene(root, 1920, 1080);
+        Scene scene = new Scene(root, 1024, 768);
 
         // Привязываем размер canvas к размеру сцены
         canvas.widthProperty().bind(scene.widthProperty());
@@ -115,8 +118,9 @@ public class GameApplication {
         scoreLabel = new Label("Cycles won: 0 - 0");
         scoreLabel.setTextFill(Color.WHITE);
 
-        roundScoreLabel = new Label("Current cycle: 0/2");
-        roundScoreLabel.setTextFill(Color.YELLOW);
+        // Показываем счёт раундов для обоих игроков
+        roundScoreLabel = new Label("Current cycle: You 0/2 - Opponent 0/2");
+        roundScoreLabel.setTextFill(Color.WHITE);
         roundScoreLabel.setFont(Font.font(14));
 
         Label controlsLabel = new Label("Controls: A/D - Move, W - Jump, Mouse - Aim/Shoot");
@@ -133,21 +137,52 @@ public class GameApplication {
 
         canvas.setOnMousePressed(e -> {
             isShooting = true;
-            lastMouseX = e.getX();
-            lastMouseY = e.getY();
+            double[] gameCoords = screenToGame(e.getX(), e.getY());
+            lastMouseX = gameCoords[0];
+            lastMouseY = gameCoords[1];
         });
 
         canvas.setOnMouseReleased(e -> isShooting = false);
 
         canvas.setOnMouseMoved(e -> {
-            lastMouseX = e.getX();
-            lastMouseY = e.getY();
+            double[] gameCoords = screenToGame(e.getX(), e.getY());
+            lastMouseX = gameCoords[0];
+            lastMouseY = gameCoords[1];
         });
 
         canvas.setOnMouseDragged(e -> {
-            lastMouseX = e.getX();
-            lastMouseY = e.getY();
+            double[] gameCoords = screenToGame(e.getX(), e.getY());
+            lastMouseX = gameCoords[0];
+            lastMouseY = gameCoords[1];
         });
+    }
+
+    private double[] screenToGame(double screenX, double screenY) {
+        double width = canvas.getWidth();
+        double height = canvas.getHeight();
+
+        double scale = Math.min(width / GAME_WIDTH, height / GAME_HEIGHT);
+        double offsetX = (width - GAME_WIDTH * scale) / 2;
+        double offsetY = (height - GAME_HEIGHT * scale) / 2;
+
+        double gameX = (screenX - offsetX) / scale;
+        double gameY = (screenY - offsetY) / scale;
+
+        return new double[] {gameX, gameY};
+    }
+
+    private double[] gameToScreen(double gameX, double gameY) {
+        double width = canvas.getWidth();
+        double height = canvas.getHeight();
+
+        double scale = Math.min(width / GAME_WIDTH, height / GAME_HEIGHT);
+        double offsetX = (width - GAME_WIDTH * scale) / 2;
+        double offsetY = (height - GAME_HEIGHT * scale) / 2;
+
+        double screenX = gameX * scale + offsetX;
+        double screenY = gameY * scale + offsetY;
+
+        return new double[] {screenX, screenY};
     }
 
     private void handleInput() {
@@ -189,18 +224,17 @@ public class GameApplication {
         updateScoreLabel();
         updateRoundScoreLabel();
     }
-    
+
     private void handleCycleEnd(String data) {
         int cycleWinner = Integer.parseInt(data);
-        
+
         if (cycleWinner == myPlayerId) {
             myCycleWins++;
         } else {
             opponentCycleWins++;
         }
-        
-        String cycleText = (cycleWinner == myPlayerId) ? 
-            "You won the cycle!" : "You lost the cycle!";
+
+        String cycleText = (cycleWinner == myPlayerId) ? "You won the cycle!" : "You lost the cycle!";
         statusLabel.setText(cycleText + " - Choose a powerup!");
         updateScoreLabel();
     }
@@ -219,19 +253,17 @@ public class GameApplication {
     }
 
     private void updateHP() {
-        float myHealth = myPlayerId == 0 ?
-                gameState.getPlayer1Health() : gameState.getPlayer2Health();
+        float myHealth = myPlayerId == 0 ? gameState.getPlayer1Health() : gameState.getPlayer2Health();
         healthLabel.setText(String.format("Health: %.0f", myHealth));
     }
 
     private void updateScoreLabel() {
-        scoreLabel.setText(String.format("Cycles won: %d - %d",
-                myCycleWins, opponentCycleWins));
+        scoreLabel.setText(String.format("Cycles won: %d - %d", myCycleWins, opponentCycleWins));
     }
 
     private void updateRoundScoreLabel() {
-        roundScoreLabel.setText(String.format("Current cycle: %d/%d",
-                myRoundWins, roundsToWin));
+        roundScoreLabel.setText(String.format(
+                "Current cycle: You %d/%d - Opponent %d/%d", myRoundWins, roundsToWin, opponentRoundWins, roundsToWin));
     }
 
     private void startRenderLoop() {
@@ -250,31 +282,59 @@ public class GameApplication {
         double height = canvas.getHeight();
 
         // Очищаем канвас
-        gc.setFill(Color.LIGHTBLUE);
+        gc.setFill(Color.BLACK);
         gc.fillRect(0, 0, width, height);
 
-        // платформы
+        // Вычисляем масштаб и смещение для центрирования
+        double scale = Math.min(width / GAME_WIDTH, height / GAME_HEIGHT);
+        double offsetX = (width - GAME_WIDTH * scale) / 2;
+        double offsetY = (height - GAME_HEIGHT * scale) / 2;
+
+        // Сохраняем состояние и применяем трансформации
+        gc.save();
+        gc.translate(offsetX, offsetY);
+        gc.scale(scale, scale);
+
+        // Рисуем фон игрового поля
+        gc.setFill(Color.LIGHTBLUE);
+        gc.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+        // Рисуем платформы
         gc.setFill(Color.BROWN);
         for (PlatformTile platform : gameState.getPlatforms()) {
-            gc.fillRect(platform.getX(), platform.getY(),
-                    platform.getWidth(), platform.getHeight());
+            gc.fillRect(platform.getX(), platform.getY(), platform.getWidth(), platform.getHeight());
         }
 
-        // игроки
-        renderPlayer(gameState.getPlayer1X(), gameState.getPlayer1Y(),
-                gameState.getPlayer1Size(), gameState.getPlayer1Health(),
-                Color.BLUE, 0);
-        renderPlayer(gameState.getPlayer2X(), gameState.getPlayer2Y(),
-                gameState.getPlayer2Size(), gameState.getPlayer2Health(),
-                Color.RED, 1);
+        // Рисуем игроков
+        renderPlayer(
+                gameState.getPlayer1X(),
+                gameState.getPlayer1Y(),
+                gameState.getPlayer1Size(),
+                gameState.getPlayer1Health(),
+                gameState.getPlayer1Reload(),
+                Color.BLUE,
+                0);
+
+        renderPlayer(
+                gameState.getPlayer2X(),
+                gameState.getPlayer2Y(),
+                gameState.getPlayer2Size(),
+                gameState.getPlayer2Health(),
+                gameState.getPlayer2Reload(),
+                Color.RED,
+                1);
 
         for (float[] bullet : gameState.getBullets()) {
             renderBullet(bullet[0], bullet[1], bullet[2], bullet[3]);
         }
+
+        // Восстанавливаем состояние
+        gc.restore();
     }
 
-    private void renderPlayer(float x, float y, float size, float health,
-                             Color playerColor, int playerId) {
+    private void renderPlayer(
+            float x, float y, float size, float health, float reload, Color playerColor, int playerId) {
+        // Рисуем игрока
         gc.setFill(playerColor);
         gc.fillRect(x, y, size, size);
 
@@ -283,35 +343,34 @@ public class GameApplication {
         gc.fillRect(x, y - 15, size, 5);
         gc.setFill(Color.LAWNGREEN);
         float healthPercent = health / 100.0f;
-        gc.fillRect(x + size/2 * (1-healthPercent), y - 15, size * healthPercent, 5);
+        gc.fillRect(x + size / 2 * (1 - healthPercent), y - 15, size * healthPercent, 5);
 
         // Полоса cd
         gc.setFill(Color.DARKGRAY);
         gc.fillRect(x, y - 8, size, 3);
         gc.setFill(Color.ORANGE);
-        /// TODO: Здесь должна быть информация о перезарядке от сервера, пока заглушка
-        gc.fillRect(x, y - 8, size, 3);
+        gc.fillRect(x + size / 2 * (1 - reload), y - 8, size * reload, 3);
 
+        // Надпись "YOU" над своим игроком
         if (playerId == myPlayerId) {
             gc.setFill(Color.WHITE);
             gc.setFont(Font.font(14));
-            gc.fillText("YOU", x + size/2 - 15, y - 20);
+            gc.fillText("YOU", x + size / 2 - 15, y - 20);
         }
     }
 
     private void renderBullet(float x, float y, float vx, float vy) {
-        gc.save(); // Сохраняем текущее состояние
+        gc.save();
 
         double angle = Math.toDegrees(Math.atan2(vy, vx));
 
-        // Перемещаем начало координат в центр пули и поворачиваем
         gc.translate(x, y);
         gc.rotate(angle);
 
         gc.setFill(Color.ORANGE);
         gc.fillRect(-8, -3, 16, 6);
 
-        gc.restore(); // Восстанавливаем состояние
+        gc.restore();
     }
 
     private void showPowerupChoice(String powerupsData) {
@@ -336,32 +395,38 @@ public class GameApplication {
             vbox.getChildren().add(radio);
         }
 
-        ((RadioButton)vbox.getChildren().get(0)).setSelected(true);
+        ((RadioButton) vbox.getChildren().get(0)).setSelected(true);
         alert.getDialogPane().setContent(vbox);
 
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
                 RadioButton selected = (RadioButton) group.getSelectedToggle();
                 if (selected != null) {
-                    gameClient.send(MessageType.POWERUP_SELECTED,
-                            (String) selected.getUserData());
+                    gameClient.send(MessageType.POWERUP_SELECTED, (String) selected.getUserData());
                 }
             }
         });
     }
 
     private String getPowerupDescription(String type, float multiplier) {
-        int percent = (int)((multiplier - 1) * 100);
+        int percent = (int) ((multiplier - 1) * 100);
         String sign = percent >= 0 ? "+" : "";
 
         switch (type) {
-            case "SIZE": return "Size " + sign + percent + "%";
-            case "SPEED": return "Speed " + sign + percent + "%";
-            case "HEALTH": return "Max Health " + sign + percent + "%";
-            case "BULLET_SPEED": return "Bullet Speed " + sign + percent + "%";
-            case "FIRE_RATE": return "Fire Rate " + sign + percent + "%";
-            case "DAMAGE": return "Damage " + sign + percent + "%";
-            default: return "Unknown Powerup";
+            case "SIZE":
+                return "Size " + sign + percent + "%";
+            case "SPEED":
+                return "Speed " + sign + percent + "%";
+            case "HEALTH":
+                return "Max Health " + sign + percent + "%";
+            case "BULLET_SPEED":
+                return "Bullet Speed " + sign + percent + "%";
+            case "FIRE_RATE":
+                return "Fire Rate " + sign + percent + "%";
+            case "DAMAGE":
+                return "Damage " + sign + percent + "%";
+            default:
+                return "Unknown Powerup";
         }
     }
 
@@ -382,9 +447,8 @@ public class GameApplication {
             result = "DRAW!";
         }
 
-        alert.setContentText(result + "\n\nFinal Score:\nYou: " + myScore +
-                "\nOpponent: " + opponentScore +
-                "\n\nReturning to main menu...");
+        alert.setContentText(result + "\n\nFinal Score:\nYou: " + myScore + "\nOpponent: " + opponentScore
+                + "\n\nReturning to main menu...");
 
         alert.setOnHidden(e -> {
             cleanup();
@@ -399,9 +463,8 @@ public class GameApplication {
         alert.setTitle("Game stopped!");
         alert.setHeaderText("Opponent left!");
 
-        alert.setContentText("\n\nFinal Score:\nYou: " + myCycleWins +
-                "\nOpponent: " + opponentCycleWins +
-                "\n\nReturning to main menu...");
+        alert.setContentText("\n\nFinal Score:\nYou: " + myCycleWins + "\nOpponent: " + opponentCycleWins
+                + "\n\nReturning to main menu...");
 
         alert.setOnHidden(e -> {
             cleanup();
@@ -424,23 +487,20 @@ public class GameApplication {
     // ========== Callback методы от GameClient ==========
 
     public void onConnected() {
-        Platform.runLater(() ->
-                statusLabel.setText("Connected! Waiting for opponent..."));
+        Platform.runLater(() -> statusLabel.setText("Connected! Waiting for opponent..."));
     }
 
     public void onConnectionError(String error) {
         Platform.runLater(() -> {
             statusLabel.setText("Connection Error!");
-            showErrorAndReturnToMenu("Connection Error",
-                    "Could not connect to server: " + error);
+            showErrorAndReturnToMenu("Connection Error", "Could not connect to server: " + error);
         });
     }
 
     public void onConnectionLost() {
         Platform.runLater(() -> {
             statusLabel.setText("Connection Lost!");
-            showErrorAndReturnToMenu("Connection Lost",
-                    "Connection to server was lost.");
+            showErrorAndReturnToMenu("Connection Lost", "Connection to server was lost.");
         });
     }
 
@@ -496,8 +556,7 @@ public class GameApplication {
                         updateRoundScoreLabel();
                     }
 
-                    String winText = (roundWinner == myPlayerId) ?
-                            "You won the round!" : "You lost the round!";
+                    String winText = (roundWinner == myPlayerId) ? "You won the round!" : "You lost the round!";
                     statusLabel.setText(winText);
                     break;
 

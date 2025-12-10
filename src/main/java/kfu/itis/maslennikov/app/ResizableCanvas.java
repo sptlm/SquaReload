@@ -3,7 +3,7 @@ package kfu.itis.maslennikov.app;
 import javafx.scene.canvas.Canvas;
 
 public class ResizableCanvas extends Canvas {
-    
+
     public ResizableCanvas() {
         super();
     }

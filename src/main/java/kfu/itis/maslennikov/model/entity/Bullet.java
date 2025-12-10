@@ -1,6 +1,5 @@
 package kfu.itis.maslennikov.model.entity;
 
-
 public class Bullet {
     private float x, y;
     private float vx, vy;
@@ -8,6 +7,7 @@ public class Bullet {
     private int ownerId;
 
     private static final float GRAVITY = 0.25f;
+    private static final float AIR_FRICTION = 0.002f;
 
     public Bullet(float x, float y, float vx, float vy, float damage, int ownerId) {
         this.x = x;
@@ -19,10 +19,22 @@ public class Bullet {
     }
 
     public void update() {
-        x += vx;
-        y += vy;
+        float speed = (float) Math.sqrt(vx * vx + vy * vy);
+        if (speed > 0.01f) {
+            float dragForce = AIR_FRICTION * speed * speed;
+
+            // Нормализованный вектор скорости
+            float vxNorm = vx / speed;
+            float vyNorm = vy / speed;
+
+            vx -= vxNorm * dragForce;
+            vy -= vyNorm * dragForce;
+        }
 
         vy += GRAVITY;
+
+        x += vx;
+        y += vy;
     }
 
     public boolean isOutOfBounds() {
@@ -33,10 +45,27 @@ public class Bullet {
         return Math.toDegrees(Math.atan2(vy, vx));
     }
 
-    public float getX() { return x; }
-    public float getY() { return y; }
-    public float getVx() { return vx; }
-    public float getVy() { return vy; }
-    public float getDamage() { return damage; }
-    public int getOwnerId() { return ownerId; }
+    public float getX() {
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
+
+    public float getVx() {
+        return vx;
+    }
+
+    public float getVy() {
+        return vy;
+    }
+
+    public float getDamage() {
+        return damage;
+    }
+
+    public int getOwnerId() {
+        return ownerId;
+    }
 }

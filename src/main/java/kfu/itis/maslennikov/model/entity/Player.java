@@ -12,7 +12,7 @@ public class Player {
     private float size = 40;
     private float speed = 5;
 
-    private float bulletSpeed = 10;
+    private float bulletSpeed = 13;
     private float fireRate = 1f;
     private float damage = 20;
 
@@ -25,9 +25,9 @@ public class Player {
 
     private long lastShotTime = 0;
     private List<Bullet> newBullets = new ArrayList<>();
-    
+
     private int totalWins = 0; // Общее количество побед в циклах
-    
+
     public Player(int id, float x, float y) {
         this.id = id;
         this.x = x;
@@ -82,7 +82,9 @@ public class Player {
 
     private boolean checkPlatformCollision(PlatformTile platformTile) {
         if (x + size > platformTile.getX() && x < platformTile.getX() + platformTile.getWidth()) {
-            if (y + size >= platformTile.getY() && y + size - vy <= platformTile.getY() + platformTile.getHeight() && vy >= 0) {
+            if (y + size >= platformTile.getY()
+                    && y + size - vy <= platformTile.getY() + platformTile.getHeight()
+                    && vy >= 0) {
                 y = platformTile.getY() - size;
                 vy = 0;
                 return true;
@@ -100,7 +102,7 @@ public class Player {
 
     public void shoot(float targetX, float targetY) {
         long currentTime = System.currentTimeMillis();
-        long cooldown = (long)(1000 / fireRate);
+        long cooldown = (long) (1000 / fireRate);
 
         if (currentTime - lastShotTime < cooldown) {
             return;
@@ -112,7 +114,7 @@ public class Player {
         float centerY = y + size / 2;
         float dx = targetX - centerX;
         float dy = targetY - centerY;
-        float length = (float)Math.sqrt(dx * dx + dy * dy);
+        float length = (float) Math.sqrt(dx * dx + dy * dy);
 
         if (length > 0) {
             dx /= length;
@@ -154,14 +156,14 @@ public class Player {
 
     public float getReloadProgress() {
         long currentTime = System.currentTimeMillis();
-        long cooldown = (long)(1000 / fireRate);
+        long cooldown = (long) (1000 / fireRate);
         long timeSinceShot = currentTime - lastShotTime;
 
         if (timeSinceShot >= cooldown) {
             return 1.0f;
         }
 
-        return (float)timeSinceShot / cooldown;
+        return (float) timeSinceShot / cooldown;
     }
 
     public void setMovement(String movement) {
@@ -174,13 +176,39 @@ public class Player {
         return result;
     }
 
-    public float getX() { return x; }
-    public float getY() { return y; }
-    public float getHealth() { return health; }
-    public float getMaxHealth() { return maxHealth; }
-    public float getSize() { return size; }
-    public int getTotalWins() { return totalWins; }
-    public void incrementWins() { totalWins++; }
-    public void setTotalWins(int wins) { this.totalWins = wins; }
-    public float getFireRate() { return fireRate; }
+    public float getX() {
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
+
+    public float getHealth() {
+        return health;
+    }
+
+    public float getMaxHealth() {
+        return maxHealth;
+    }
+
+    public float getSize() {
+        return size;
+    }
+
+    public int getTotalWins() {
+        return totalWins;
+    }
+
+    public void incrementWins() {
+        totalWins++;
+    }
+
+    public void setTotalWins(int wins) {
+        this.totalWins = wins;
+    }
+
+    public float getFireRate() {
+        return fireRate;
+    }
 }

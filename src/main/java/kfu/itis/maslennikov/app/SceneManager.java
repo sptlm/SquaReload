@@ -10,9 +10,9 @@ import kfu.itis.maslennikov.model.ConnectionConfig;
 public class SceneManager {
     private static SceneManager instance;
     private Stage primaryStage;
-    
+
     private GameApplication currentGameApp;
-    
+
     private SceneManager() {}
 
     public static SceneManager getInstance() {
@@ -75,7 +75,7 @@ public class SceneManager {
             currentGameApp = null;
         }
     }
-    
+
     public Stage getPrimaryStage() {
         return primaryStage;
     }

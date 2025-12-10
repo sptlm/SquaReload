@@ -9,6 +9,11 @@ public class ConnectionConfig {
         this.port = port;
     }
 
-    public String host() { return host; }
-    public int port() { return port; }
+    public String host() {
+        return host;
+    }
+
+    public int port() {
+        return port;
+    }
 }
