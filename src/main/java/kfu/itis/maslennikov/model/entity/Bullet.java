@@ -5,8 +5,10 @@ public class Bullet {
     private float x, y;
     private float vx, vy;
     private float damage;
-    private int ownerId; // ID игрока, который выстрелил
-    
+    private int ownerId;
+
+    private static final float GRAVITY = 0.25f;
+
     public Bullet(float x, float y, float vx, float vy, float damage, int ownerId) {
         this.x = x;
         this.y = y;
@@ -19,13 +21,18 @@ public class Bullet {
     public void update() {
         x += vx;
         y += vy;
+
+        vy += GRAVITY;
     }
 
     public boolean isOutOfBounds() {
         return x < -10 || x > 810 || y < -10 || y > 610;
     }
-    
-    // Getters
+
+    public double getAngle() {
+        return Math.toDegrees(Math.atan2(vy, vx));
+    }
+
     public float getX() { return x; }
     public float getY() { return y; }
     public float getVx() { return vx; }

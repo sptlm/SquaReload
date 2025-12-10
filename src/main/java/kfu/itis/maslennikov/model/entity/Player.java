@@ -2,26 +2,27 @@ package kfu.itis.maslennikov.model.entity;
 
 import java.util.*;
 
-
 public class Player {
     private int id;
     private float x, y;
-    private float vx, vy; // Скорость
+    private float vx, vy;
+
     private float health;
     private float maxHealth = 100;
-    private float size = 40; // Размер персонажа
-    private float speed = 5; // Скорость движения
-    private float bulletSpeed = 10; // Скорость пуль
-    private float fireRate = 1f; // Выстрелов в секунду
-    private float damage = 20; // Урон
-    
-    private String movement = "STOP"; // LEFT, RIGHT, STOP
+    private float size = 40;
+    private float speed = 5;
+
+    private float bulletSpeed = 10;
+    private float fireRate = 1f;
+    private float damage = 20;
+
+    private String movement = "STOP";
     private boolean onGround = false;
-    private float jumpForce = 15;
-    private float gravity = 0.8f;
-    private final float acceleration = 0.1f;
-    private final float friction = 0.15f;
-    
+    private final float JUMP_FORCE = 15;
+    private final float GRAVITY = 0.8f;
+    private final float ACCELERATION = 0.1f;
+    private final float FRICTION = 0.15f;
+
     private long lastShotTime = 0;
     private List<Bullet> newBullets = new ArrayList<>();
     
@@ -47,26 +48,23 @@ public class Player {
     public void update(List<PlatformTile> platformTiles) {
         // Горизонтальное движение
         if (movement.equals("LEFT")) {
-            vx = Math.max(vx - speed * acceleration, -speed);
+            vx = Math.max(vx - speed * ACCELERATION, -speed);
         } else if (movement.equals("RIGHT")) {
-            vx = Math.min(vx + speed * acceleration, speed);;
+            vx = Math.min(vx + speed * ACCELERATION, speed);
         } else {
             if (vx != 0) {
-                vx = vx / Math.abs(vx) * Math.max(Math.abs(vx) - speed * friction, 0);
+                vx = vx / Math.abs(vx) * Math.max(Math.abs(vx) - speed * FRICTION, 0);
             }
         }
-        
-        // Гравитация
-        vy += gravity;
-        
-        // Обновление позиции
+
+        vy += GRAVITY;
+
         x += vx;
         y += vy;
-        
-        // Ограничение по горизонтали
+
         if (x < 0) x = 0;
         if (x > 800 - size) x = 800 - size;
-        
+
         // Проверка коллизии с платформами
         onGround = false;
         for (PlatformTile platformTile : platformTiles) {
@@ -75,17 +73,15 @@ public class Player {
                 break;
             }
         }
-        
+
         // Падение за пределы карты
         if (y > 600) {
-            health = 0; // Смерть от падения
+            health = 0;
         }
     }
 
     private boolean checkPlatformCollision(PlatformTile platformTile) {
-        // Проверяем, находится ли игрок над платформой
         if (x + size > platformTile.getX() && x < platformTile.getX() + platformTile.getWidth()) {
-            // Приземление сверху
             if (y + size >= platformTile.getY() && y + size - vy <= platformTile.getY() + platformTile.getHeight() && vy >= 0) {
                 y = platformTile.getY() - size;
                 vy = 0;
@@ -97,34 +93,32 @@ public class Player {
 
     public void jump() {
         if (onGround) {
-            vy = -jumpForce;
+            vy = -JUMP_FORCE;
             onGround = false;
         }
     }
 
     public void shoot(float targetX, float targetY) {
         long currentTime = System.currentTimeMillis();
-        long cooldown = (long)(1000 / fireRate); // Задержка между выстрелами
-        
+        long cooldown = (long)(1000 / fireRate);
+
         if (currentTime - lastShotTime < cooldown) {
-            return; // Еще не можем стрелять
+            return;
         }
-        
+
         lastShotTime = currentTime;
-        
-        // Вычисляем направление
+
         float centerX = x + size / 2;
         float centerY = y + size / 2;
         float dx = targetX - centerX;
         float dy = targetY - centerY;
         float length = (float)Math.sqrt(dx * dx + dy * dy);
-        
+
         if (length > 0) {
             dx /= length;
             dy /= length;
         }
-        
-        // Создаем пулю
+
         Bullet bullet = new Bullet(centerX, centerY, dx * bulletSpeed, dy * bulletSpeed, damage, id);
         newBullets.add(bullet);
     }
@@ -157,18 +151,29 @@ public class Player {
                 break;
         }
     }
-    
+
+    public float getReloadProgress() {
+        long currentTime = System.currentTimeMillis();
+        long cooldown = (long)(1000 / fireRate);
+        long timeSinceShot = currentTime - lastShotTime;
+
+        if (timeSinceShot >= cooldown) {
+            return 1.0f;
+        }
+
+        return (float)timeSinceShot / cooldown;
+    }
+
     public void setMovement(String movement) {
         this.movement = movement;
     }
-    
+
     public List<Bullet> getAndClearNewBullets() {
         List<Bullet> result = new ArrayList<>(newBullets);
         newBullets.clear();
         return result;
     }
-    
-    // Getters
+
     public float getX() { return x; }
     public float getY() { return y; }
     public float getHealth() { return health; }
@@ -176,5 +181,6 @@ public class Player {
     public float getSize() { return size; }
     public int getTotalWins() { return totalWins; }
     public void incrementWins() { totalWins++; }
-    public void setTotalWins(int wins) {this.totalWins = wins;}
+    public void setTotalWins(int wins) { this.totalWins = wins; }
+    public float getFireRate() { return fireRate; }
 }

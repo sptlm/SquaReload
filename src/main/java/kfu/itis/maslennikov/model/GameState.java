@@ -13,7 +13,8 @@ public class GameState {
     private List<Bullet> bullets;
     private GameMap currentMap;
     private boolean roundActive;
-    
+    private int roundsToWin = 2; // Количество раундов для победы в цикле
+
     public GameState() {
         player1 = new Player(0, 100, 500);
         player2 = new Player(1, 700, 500);
@@ -31,71 +32,92 @@ public class GameState {
 
     public void update() {
         List<PlatformTile> platforms = currentMap.getPlatforms();
-        
         player1.update(platforms);
         player2.update(platforms);
-        
+
         Iterator<Bullet> bulletIter = bullets.iterator();
         while (bulletIter.hasNext()) {
             Bullet bullet = bulletIter.next();
             bullet.update();
-            
+
             if (bullet.getOwnerId() != 0 && checkCollision(bullet, player1)) {
                 player1.takeDamage(bullet.getDamage());
                 bulletIter.remove();
                 continue;
             }
-            
+
             if (bullet.getOwnerId() != 1 && checkCollision(bullet, player2)) {
                 player2.takeDamage(bullet.getDamage());
                 bulletIter.remove();
                 continue;
             }
-            
+
+            // Проверка коллизии с платформами
+            if (checkBulletPlatformCollision(bullet, platforms)) {
+                bulletIter.remove();
+                continue;
+            }
+
             if (bullet.isOutOfBounds()) {
                 bulletIter.remove();
             }
         }
-        
+
         bullets.addAll(player1.getAndClearNewBullets());
         bullets.addAll(player2.getAndClearNewBullets());
     }
-    
+
+    private boolean checkBulletPlatformCollision(Bullet bullet, List<PlatformTile> platforms) {
+        float bulletX = bullet.getX();
+        float bulletY = bullet.getY();
+
+        for (PlatformTile platform : platforms) {
+            if (bulletX >= platform.getX() &&
+                    bulletX <= platform.getX() + platform.getWidth() &&
+                    bulletY >= platform.getY() &&
+                    bulletY <= platform.getY() + platform.getHeight()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean checkCollision(Bullet bullet, Player player) {
         return bullet.getX() >= player.getX() &&
-               bullet.getX() <= player.getX() + player.getSize() &&
-               bullet.getY() >= player.getY() &&
-               bullet.getY() <= player.getY() + player.getSize();
+                bullet.getX() <= player.getX() + player.getSize() &&
+                bullet.getY() >= player.getY() &&
+                bullet.getY() <= player.getY() + player.getSize();
     }
 
     public String serialize() {
         StringBuilder sb = new StringBuilder();
-        
         sb.append(player1.getX()).append(",")
-          .append(player1.getY()).append(",")
-          .append(player1.getHealth()).append(",")
-          .append(player1.getSize()).append(";");
-        
+                .append(player1.getY()).append(",")
+                .append(player1.getHealth()).append(",")
+                .append(player1.getSize()).append(";");
+
         sb.append(player2.getX()).append(",")
-          .append(player2.getY()).append(",")
-          .append(player2.getHealth()).append(",")
-          .append(player2.getSize()).append(";");
-        
+                .append(player2.getY()).append(",")
+                .append(player2.getHealth()).append(",")
+                .append(player2.getSize()).append(";");
+
         for (int i = 0; i < bullets.size(); i++) {
             Bullet b = bullets.get(i);
             if (i > 0) sb.append("|");
             sb.append(b.getX()).append(",")
-              .append(b.getY()).append(",")
-              .append(b.getVx()).append(",")
-              .append(b.getVy());
+                    .append(b.getY()).append(",")
+                    .append(b.getVx()).append(",")
+                    .append(b.getVy());
         }
-        
+
         return sb.toString();
     }
-    
+
     public Player getPlayer1() { return player1; }
     public Player getPlayer2() { return player2; }
     public String getCurrentMapName() { return currentMap.getTypeName(); }
     public boolean isRoundActive() { return roundActive; }
     public void setRoundActive(boolean active) { this.roundActive = active; }
+    public int getRoundsToWin() { return roundsToWin; }
+    public void setRoundsToWin(int rounds) { this.roundsToWin = rounds; }
 }

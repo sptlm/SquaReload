@@ -12,77 +12,85 @@ import kfu.itis.maslennikov.server.GameServer;
 public class ServerSetupScene {
     private Scene scene;
     private SceneManager sceneManager;
-    
+
     public ServerSetupScene(SceneManager sceneManager) {
         this.sceneManager = sceneManager;
         createScene();
     }
-    
+
     private void createScene() {
         Label titleLabel = new Label("Server Setup");
         titleLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-        
+
         Label portLabel = new Label("Port:");
         TextField portField = new TextField("55555");
         portField.setMaxWidth(200);
-        
+
         Label cyclesLabel = new Label("Number of Game Cycles:");
         Spinner<Integer> cyclesSpinner = new Spinner<>(1, 99, 3);
         cyclesSpinner.setMaxWidth(200);
         cyclesSpinner.setEditable(true);
-        
+
+        Label roundsLabel = new Label("Rounds per Cycle:");
+        Spinner<Integer> roundsSpinner = new Spinner<>(1, 10, 2);
+        roundsSpinner.setMaxWidth(200);
+        roundsSpinner.setEditable(true);
+
         Button startButton = new Button("Start Server & Play");
         startButton.setPrefWidth(200);
+
         Button backButton = new Button("Back to Menu");
         backButton.setPrefWidth(200);
-        
+
         startButton.setOnAction(e -> {
             try {
                 int port = Integer.parseInt(portField.getText());
                 int cycles = cyclesSpinner.getValue();
-                
-                // Запускаем сервер в отдельном потоке
-                GameServer server = new GameServer(port, cycles);
-                new Thread(() -> server.start()).start();
-                
-                // Даем серверу время запуститься
+                int roundsPerCycle = roundsSpinner.getValue();
+
+                GameServer server = new GameServer(port, cycles, roundsPerCycle);
+
+                Thread serverThread = new Thread(() -> server.start());
+                serverThread.setDaemon(true);
+                serverThread.start();
+
                 try {
                     Thread.sleep(500);
                 } catch (InterruptedException ex) {
                     ex.printStackTrace();
                 }
-                
-                // Запускаем игру как хост
+
                 ConnectionConfig config = new ConnectionConfig("localhost", port);
                 sceneManager.startGame(config);
-                
+
             } catch (NumberFormatException ex) {
                 showAlert("Error", "Invalid port number!");
             }
         });
-        
+
         backButton.setOnAction(e -> sceneManager.showMainMenu());
-        
+
         VBox layout = new VBox(15);
         layout.setAlignment(Pos.CENTER);
         layout.setPadding(new Insets(40));
         layout.getChildren().addAll(
-            titleLabel,
-            portLabel, portField,
-            cyclesLabel, cyclesSpinner,
-            startButton, backButton
+                titleLabel,
+                portLabel, portField,
+                cyclesLabel, cyclesSpinner,
+                roundsLabel, roundsSpinner,
+                startButton, backButton
         );
         
         scene = new Scene(layout, 400, 350);
     }
-    
+
     private void showAlert(String title, String content) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setContentText(content);
         alert.show();
     }
-    
+
     public Scene getScene() {
         return scene;
     }

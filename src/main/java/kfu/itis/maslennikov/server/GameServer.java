@@ -13,22 +13,24 @@ import java.util.concurrent.*;
 public class GameServer {
     private int port;
     private int totalCycles;
+    private int roundsPerCycle; // Количество раундов для победы в цикле
     private int currentCycle = 0;
     private ServerSocket serverSocket;
     private List<ClientHandler> clients = new ArrayList<>();
     private GameState gameState;
     private boolean running = true;
-
     private ScheduledExecutorService gameLoopExecutor;
 
     // Счетчики побед в раундах и циклах
     private int[] winsInCycle = new int[2];
-    private int[] totalCycleWins = new int[2]; // Победы в циклах
+    private int[] totalCycleWins = new int[2];
 
-    public GameServer(int port, int totalCycles) {
+    public GameServer(int port, int totalCycles, int roundsPerCycle) {
         this.port = port;
         this.totalCycles = totalCycles;
+        this.roundsPerCycle = roundsPerCycle;
         this.gameState = new GameState();
+        this.gameState.setRoundsToWin(roundsPerCycle);
     }
 
     public void start() {
@@ -36,11 +38,13 @@ public class GameServer {
             serverSocket = new ServerSocket(port);
             System.out.println("Server started on port " + port);
             System.out.println("Total cycles: " + totalCycles);
+            System.out.println("Rounds per cycle: " + roundsPerCycle);
 
             while (clients.size() < 2 && running) {
                 Socket socket = serverSocket.accept();
                 ClientHandler handler = new ClientHandler(socket, clients.size());
                 clients.add(handler);
+
                 Thread clientThread = new Thread(handler);
                 clientThread.setDaemon(true);
                 clientThread.start();
@@ -72,7 +76,7 @@ public class GameServer {
         winsInCycle[1] = 0;
 
         GameMap map = GameMap.getRandomMap();
-        broadcast(MessageType.NEW_CYCLE, currentCycle + ":" + map.getTypeName());
+        broadcast(MessageType.NEW_CYCLE, currentCycle + ":" + map.getTypeName() + ":" + roundsPerCycle);
         startNewRound(map.getTypeName());
     }
 
@@ -85,7 +89,7 @@ public class GameServer {
     private void startGameLoop() {
         gameLoopExecutor = Executors.newScheduledThreadPool(1);
         gameLoopExecutor.scheduleAtFixedRate(() -> {
-            if(!running) {
+            if (!running) {
                 return;
             }
 
@@ -96,9 +100,9 @@ public class GameServer {
                         gameState.getPlayer2().getHealth() <= 0) {
                     handleRoundEnd();
                 }
-
-                broadcast(MessageType.GAME_STATE, gameState.serialize());
             }
+
+            broadcast(MessageType.GAME_STATE, gameState.serialize());
         }, 0, 16, TimeUnit.MILLISECONDS);
     }
 
@@ -107,9 +111,10 @@ public class GameServer {
         int winner = gameState.getPlayer1().getHealth() > 0 ? 0 : 1;
         winsInCycle[winner]++;
 
-        broadcast(MessageType.ROUND_END, String.valueOf(winner));
+        // Отправляем результат раунда с текущим счётом
+        broadcast(MessageType.ROUND_END, winner + ":" + winsInCycle[0] + ":" + winsInCycle[1]);
 
-        if (winsInCycle[winner] >= 2) {
+        if (winsInCycle[winner] >= roundsPerCycle) {
             handleCycleEnd(winner);
         } else {
             try {
@@ -122,7 +127,6 @@ public class GameServer {
     }
 
     private void handleCycleEnd(int winner) {
-        // Увеличиваем счетчик побед в циклах
         totalCycleWins[winner]++;
         gameState.getPlayer1().setTotalWins(totalCycleWins[0]);
         gameState.getPlayer2().setTotalWins(totalCycleWins[1]);
@@ -135,7 +139,6 @@ public class GameServer {
                 int finalScore1 = totalCycleWins[0];
                 int finalScore2 = totalCycleWins[1];
                 broadcast(MessageType.GAME_END, finalScore1 + ":" + finalScore2);
-
                 Thread.sleep(3000);
                 shutdown();
             } catch (InterruptedException e) {
@@ -144,10 +147,8 @@ public class GameServer {
         } else {
             try {
                 Thread.sleep(2000);
-
                 String powerups1 = generatePowerups();
                 String powerups2 = generatePowerups();
-
                 clients.get(0).send(MessageType.POWERUP_CHOICE, powerups1);
                 clients.get(1).send(MessageType.POWERUP_CHOICE, powerups2);
             } catch (InterruptedException e) {
@@ -166,7 +167,6 @@ public class GameServer {
             float value = 1.0f + (type.equals("SIZE") ?
                     -0.05f - random.nextFloat() * 0.15f :
                     0.1f + random.nextFloat() * 0.3f);
-
             if (i > 0) sb.append(",");
             sb.append(type).append(":").append(value);
         }
@@ -175,7 +175,6 @@ public class GameServer {
     }
 
     private synchronized void bothPlayersChosePowerups() {
-        // Сбрасываем флаги
         for (ClientHandler client : clients) {
             client.powerupChosen = false;
         }
@@ -201,10 +200,9 @@ public class GameServer {
         try {
             if (gameLoopExecutor != null && !gameLoopExecutor.isShutdown()) {
                 System.out.println("Stopping game loop executor...");
-                gameLoopExecutor.shutdownNow(); // Принудительная остановка
+                gameLoopExecutor.shutdownNow();
 
                 try {
-                    // Ждем завершения с таймаутом
                     if (!gameLoopExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
                         System.out.println("Game loop executor didn't terminate in time");
                     } else {
@@ -262,7 +260,6 @@ public class GameServer {
                     handleMessage(message);
                 }
 
-                // Если вышли из цикла (readLine вернул null), значит клиент отключился
                 if (running) {
                     System.out.println("Player " + playerId + " disconnected (connection closed)");
                     handlePlayerDisconnect();
@@ -277,7 +274,6 @@ public class GameServer {
         }
 
         private void handlePlayerDisconnect() {
-            // Уведомляем других игроков и завершаем игру
             broadcast(MessageType.GAME_END, "-1:-1");
             shutdown();
         }
@@ -285,6 +281,7 @@ public class GameServer {
         private void handleMessage(String message) {
             MessageType type = MessageType.fromString(message);
             String data = MessageType.getData(message);
+
             Player player = playerId == 0 ? gameState.getPlayer1() : gameState.getPlayer2();
 
             switch (type) {
@@ -299,7 +296,7 @@ public class GameServer {
                     }
                     break;
                 case SHOOT:
-                    if (gameState.isRoundActive()){
+                    if (gameState.isRoundActive()) {
                         String[] coords = data.split(",");
                         float targetX = Float.parseFloat(coords[0]);
                         float targetY = Float.parseFloat(coords[1]);
