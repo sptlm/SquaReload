@@ -5,8 +5,10 @@ import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
 import kfu.itis.maslennikov.model.GameState;
+import kfu.itis.maslennikov.model.PowerupRegistry;
 import kfu.itis.maslennikov.model.entity.GameMap;
 import kfu.itis.maslennikov.model.entity.Player;
+import kfu.itis.maslennikov.model.entity.Powerup;
 import kfu.itis.maslennikov.protocol.MessageType;
 
 public class GameServer {
@@ -150,29 +152,30 @@ public class GameServer {
         } else {
             try {
                 Thread.sleep(2000);
-                String powerups1 = generatePowerups();
-                String powerups2 = generatePowerups();
-                clients.get(0).send(MessageType.POWERUP_CHOICE, powerups1);
-                clients.get(1).send(MessageType.POWERUP_CHOICE, powerups2);
+
+                // Генерируем усиления для каждого игрока
+                List<Powerup> powerups1 = PowerupRegistry.getRandomPowerups(3);
+                List<Powerup> powerups2 = PowerupRegistry.getRandomPowerups(3);
+
+                String powerupsData1 = serializePowerups(powerups1);
+                String powerupsData2 = serializePowerups(powerups2);
+
+                clients.get(0).send(MessageType.POWERUP_CHOICE, powerupsData1);
+                clients.get(1).send(MessageType.POWERUP_CHOICE, powerupsData2);
+
             } catch (InterruptedException e) {
                 e.printStackTrace();
             }
         }
     }
 
-    private String generatePowerups() {
-        String[] types = {"SIZE", "SPEED", "HEALTH", "BULLET_SPEED", "FIRE_RATE", "DAMAGE"};
-        Random random = new Random();
+     // Формат: powerup1_data;powerup2_data;powerup3_data
+    private String serializePowerups(List<Powerup> powerups) {
         StringBuilder sb = new StringBuilder();
-
-        for (int i = 0; i < 3; i++) {
-            String type = types[random.nextInt(types.length)];
-            float value = 1.0f
-                    + (type.equals("SIZE") ? -0.05f - random.nextFloat() * 0.15f : 0.1f + random.nextFloat() * 0.3f);
-            if (i > 0) sb.append(",");
-            sb.append(type).append(":").append(value);
+        for (int i = 0; i < powerups.size(); i++) {
+            if (i > 0) sb.append(";");
+            sb.append(powerups.get(i).serialize());
         }
-
         return sb.toString();
     }
 
@@ -306,8 +309,12 @@ public class GameServer {
                     }
                     break;
                 case POWERUP_SELECTED:
-                    String[] powerup = data.split(":");
-                    player.applyPowerup(powerup[0], Float.parseFloat(powerup[1]));
+                    Powerup selectedPowerup = Powerup.deserialize(data);
+                    player.applyPowerup(selectedPowerup);
+
+                    System.out.println("Player " + playerId + " chose: " + selectedPowerup.getName()
+                            + " (" + selectedPowerup.getRarity() + ")");
+
                     powerupChosen = true;
                     checkBothPowerupsChosen();
                     break;

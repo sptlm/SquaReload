@@ -130,25 +130,31 @@ public class Player {
         if (health < 0) health = 0;
     }
 
-    public void applyPowerup(String type, float multiplier) {
-        switch (type) {
-            case "SIZE":
+    public void applyPowerup(Powerup powerup) {
+        for (Map.Entry<Powerup.StatType, Float> effect : powerup.getEffects().entrySet()) {
+            applySingleEffect(effect.getKey(), effect.getValue());
+        }
+    }
+
+    private void applySingleEffect(Powerup.StatType stat, float multiplier) {
+        switch (stat) {
+            case SIZE:
                 size *= multiplier;
                 break;
-            case "SPEED":
+            case SPEED:
                 speed *= multiplier;
                 break;
-            case "HEALTH":
+            case HEALTH:
                 maxHealth *= multiplier;
                 health = maxHealth;
                 break;
-            case "BULLET_SPEED":
+            case BULLET_SPEED:
                 bulletSpeed *= multiplier;
                 break;
-            case "FIRE_RATE":
+            case FIRE_RATE:
                 fireRate *= multiplier;
                 break;
-            case "DAMAGE":
+            case DAMAGE:
                 damage *= multiplier;
                 break;
         }

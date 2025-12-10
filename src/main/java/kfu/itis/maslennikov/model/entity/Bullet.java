@@ -19,22 +19,10 @@ public class Bullet {
     }
 
     public void update() {
-        float speed = (float) Math.sqrt(vx * vx + vy * vy);
-        if (speed > 0.01f) {
-            float dragForce = AIR_FRICTION * speed * speed;
-
-            // Нормализованный вектор скорости
-            float vxNorm = vx / speed;
-            float vyNorm = vy / speed;
-
-            vx -= vxNorm * dragForce;
-            vy -= vyNorm * dragForce;
-        }
-
-        vy += GRAVITY;
-
         x += vx;
         y += vy;
+
+        vy += GRAVITY;
     }
 
     public boolean isOutOfBounds() {

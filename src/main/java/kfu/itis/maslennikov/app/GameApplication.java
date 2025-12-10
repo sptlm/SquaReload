@@ -1,23 +1,34 @@
 package kfu.itis.maslennikov.app;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
+import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Line;
 import javafx.scene.text.Font;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import kfu.itis.maslennikov.client.GameClient;
 import kfu.itis.maslennikov.model.ClientGameState;
 import kfu.itis.maslennikov.model.ConnectionConfig;
+import kfu.itis.maslennikov.model.PowerupRegistry;
 import kfu.itis.maslennikov.model.entity.PlatformTile;
+import kfu.itis.maslennikov.model.entity.Powerup;
 import kfu.itis.maslennikov.protocol.MessageType;
 
 public class GameApplication {
@@ -90,6 +101,10 @@ public class GameApplication {
         stage.setScene(scene);
         stage.show();
         canvas.requestFocus();
+
+        // Скерытие курсора в игровом окне
+        canvas.setOnMouseEntered(e -> scene.setCursor(Cursor.NONE));
+        canvas.setOnMouseExited(e -> scene.setCursor(Cursor.DEFAULT));
 
         stage.setOnCloseRequest(e -> {
             e.consume(); // Отменяет стандартное закрытие окна
@@ -300,9 +315,8 @@ public class GameApplication {
         gc.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
         // Рисуем платформы
-        gc.setFill(Color.BROWN);
         for (PlatformTile platform : gameState.getPlatforms()) {
-            gc.fillRect(platform.getX(), platform.getY(), platform.getWidth(), platform.getHeight());
+            renderPlatform(platform.getX(), platform.getY(), platform.getWidth(), platform.getHeight());
         }
 
         // Рисуем игроков
@@ -327,6 +341,11 @@ public class GameApplication {
         for (float[] bullet : gameState.getBullets()) {
             renderBullet(bullet[0], bullet[1], bullet[2], bullet[3]);
         }
+        // Прицел и индикатор перезарядки
+        float myReload = myPlayerId == 0 ?
+                gameState.getPlayer1Reload() : gameState.getPlayer2Reload();
+        renderReloadIndicator(lastMouseX, lastMouseY, myReload);
+
 
         // Восстанавливаем состояние
         gc.restore();
@@ -335,6 +354,11 @@ public class GameApplication {
     private void renderPlayer(
             float x, float y, float size, float health, float reload, Color playerColor, int playerId) {
         // Рисуем игрока
+        // обводка
+        gc.setFill(playerColor.darker());
+        gc.fillRect(x-2, y-2, size + 4, size + 4);
+
+        // Заливка
         gc.setFill(playerColor);
         gc.fillRect(x, y, size, size);
 
@@ -359,6 +383,16 @@ public class GameApplication {
         }
     }
 
+    private void renderPlatform(float x, float y, float width, float height){
+        // обводка
+        gc.setFill(Color.BROWN.darker());
+        gc.fillRect(x-2, y-2, width + 4, height + 4);
+
+        // заливка
+        gc.setFill(Color.BROWN);
+        gc.fillRect(x, y, width, height);
+    }
+
     private void renderBullet(float x, float y, float vx, float vy) {
         gc.save();
 
@@ -367,66 +401,239 @@ public class GameApplication {
         gc.translate(x, y);
         gc.rotate(angle);
 
+        // обводка
+        gc.setFill(Color.ORANGE.darker());
+        gc.fillRect(-9, -4, 18, 8);
+
+        // заливка
         gc.setFill(Color.ORANGE);
         gc.fillRect(-8, -3, 16, 6);
 
         gc.restore();
     }
 
-    private void showPowerupChoice(String powerupsData) {
-        String[] powerups = powerupsData.split(",");
+    private void renderReloadIndicator(double mouseX, double mouseY, float reload) {
+        double radius = 12;
+        double thickness = 3; // Толщина кольца
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Choose Powerup");
-        alert.setHeaderText("Select one powerup to improve your character:");
+        // Фоновое кольцо
+        gc.setStroke(Color.rgb(80, 80, 80, 0.5));
+        gc.setLineWidth(thickness);
+        gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
 
-        ToggleGroup group = new ToggleGroup();
-        VBox vbox = new VBox(10);
+        // Прогресс-кольцо
+        if (reload < 1.0f) {
+            // Плавная смена цвета кольца
+            Color ringColor = Color.rgb(255 - (int) (reload * 100), 100 + (int) (reload * 155), 0);
+            gc.setStroke(ringColor);
+            gc.setLineWidth(thickness);
 
-        for (String powerup : powerups) {
-            String[] parts = powerup.split(":");
-            String type = parts[0];
-            float value = Float.parseFloat(parts[1]);
-            String description = getPowerupDescription(type, value);
 
-            RadioButton radio = new RadioButton(description);
-            radio.setToggleGroup(group);
-            radio.setUserData(powerup);
-            vbox.getChildren().add(radio);
+            double startAngle = 90;
+            double arcExtent = -360 * reload; // по часовой, угол отрицательный
+
+            gc.strokeArc(mouseX - radius, mouseY - radius, radius * 2, radius * 2,
+                    startAngle, arcExtent, ArcType.OPEN);
+        } else {
+            // Полностью заряжено - зеленое кольцо
+            gc.setStroke(Color.LAWNGREEN);
+            gc.setLineWidth(thickness);
+            gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
         }
 
-        ((RadioButton) vbox.getChildren().get(0)).setSelected(true);
-        alert.getDialogPane().setContent(vbox);
-
-        alert.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.OK) {
-                RadioButton selected = (RadioButton) group.getSelectedToggle();
-                if (selected != null) {
-                    gameClient.send(MessageType.POWERUP_SELECTED, (String) selected.getUserData());
-                }
-            }
-        });
+        // Крестик прицела
+        gc.setStroke(Color.WHITE);
+        gc.setLineWidth(2);
+        double crossSize = 6;
+        gc.strokeLine(mouseX - crossSize, mouseY, mouseX + crossSize, mouseY);
+        gc.strokeLine(mouseX, mouseY - crossSize, mouseX, mouseY + crossSize);
     }
 
-    private String getPowerupDescription(String type, float multiplier) {
-        int percent = (int) ((multiplier - 1) * 100);
-        String sign = percent >= 0 ? "+" : "";
+    private void showPowerupChoice(String powerupsData) {
+        String[] powerupsArray = powerupsData.split(";");
+        /// TODO List<Powerup> powerups = new ArrayList<>();
+        List<Powerup> powerups = PowerupRegistry.getAllPowerups();
+        for (String powerupData : powerupsArray) {
+            powerups.add(Powerup.deserialize(powerupData));
+        }
 
-        switch (type) {
-            case "SIZE":
-                return "Size " + sign + percent + "%";
-            case "SPEED":
-                return "Speed " + sign + percent + "%";
-            case "HEALTH":
-                return "Max Health " + sign + percent + "%";
-            case "BULLET_SPEED":
-                return "Bullet Speed " + sign + percent + "%";
-            case "FIRE_RATE":
-                return "Fire Rate " + sign + percent + "%";
-            case "DAMAGE":
-                return "Damage " + sign + percent + "%";
-            default:
-                return "Unknown Powerup";
+        // собственное окно
+        Stage dialog = new Stage();
+        dialog.initOwner(stage);
+        dialog.initModality(Modality.NONE); // Не блокирует главное окно
+        dialog.initStyle(StageStyle.UNDECORATED); // без рамки системной
+        dialog.setTitle("Choose Powerup");
+
+        VBox root = new VBox(15);
+        root.setStyle(
+                "-fx-background-color: #2b2b2b;" +
+                        "-fx-border-color: #171717;" +
+                        "-fx-border-width: 3px;" +
+                        "-fx-padding: 20;"
+        );
+
+        // Заголовок
+        Label header = new Label("Choose Your Powerup");
+        header.setStyle(
+                "-fx-font-size: 20px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-alignment: center;"
+        );
+        header.setMaxWidth(Double.MAX_VALUE);
+
+        // Горизонтальный контейнер для карточек
+        HBox cardsBox = new HBox(15);
+        cardsBox.setAlignment(javafx.geometry.Pos.CENTER);
+        cardsBox.setStyle("-fx-padding: 10;");
+
+        // Создаем карточки
+        for (Powerup powerup : powerups) {
+            VBox card = createPowerupCard(powerup, dialog);
+            cardsBox.getChildren().add(card);
+        }
+
+        ScrollPane scrollPane = new ScrollPane(cardsBox);
+        scrollPane.minHeight(350);
+        // scrollPane.setFitToHeight(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setPannable(true);
+        scrollPane.setStyle(
+                "-fx-background: #2b2b2b;" +
+                        "-fx-background-color: #2b2b2b;" +
+                        "-fx-border-color: transparent;"
+        );
+
+        scrollPane.setOnScroll(event -> {
+            double deltaX = event.getDeltaY() * 2; // Вертикальное колесико
+            double width = scrollPane.getContent().getBoundsInLocal().getWidth();
+
+            // Прокручиваем горизонтально
+            scrollPane.setHvalue(scrollPane.getHvalue() - deltaX / width);
+            event.consume();
+        });
+
+        root.getChildren().addAll(header, scrollPane);
+
+        // Размер окна зависит от количества усилений
+        int cardWidth = 180;
+        int maxCardsVisible = 5;
+        int windowWidth = (cardWidth + 15) * Math.min(powerups.size(),maxCardsVisible) + 55; // 15 - отступ, 55 - padding
+
+        Scene scene = new Scene(root, windowWidth, 350);
+        dialog.setScene(scene);
+
+        // Центрируем окно относительно главного
+        dialog.setOnShown(e -> {
+            dialog.setX(stage.getX() + (stage.getWidth() - dialog.getWidth()) / 2);
+            dialog.setY(stage.getY() + (stage.getHeight() - dialog.getHeight()) / 2);
+        });
+
+        dialog.show();
+    }
+
+    private VBox createPowerupCard(Powerup powerup, Stage dialog) {
+        VBox card = new VBox(10);
+        card.setStyle(
+                "-fx-background-color: #1e1e1e;" +
+                        "-fx-border-color: " + powerup.getRarity().getColorHex() + ";" +
+                        "-fx-border-width: 3px;" +
+                        "-fx-border-radius: 8px;" +
+                        "-fx-background-radius: 8px;" +
+                        "-fx-padding: 15;" +
+                        "-fx-cursor: hand;" +
+                        "-fx-min-width: 180;" +
+                        "-fx-max-width: 180;"
+        );
+
+        // Название
+        Label nameLabel = new Label(powerup.getName());
+        nameLabel.setWrapText(true);
+        nameLabel.setMaxWidth(150);
+        nameLabel.setStyle(
+                "-fx-font-weight: bold;" +
+                        "-fx-font-size: 16px;" +
+                        "-fx-text-fill: " + powerup.getRarity().getColorHex() + ";" +
+                        "-fx-alignment: center;"
+        );
+
+        // Редкость
+        Label rarityLabel = new Label(powerup.getRarity().toString());
+        rarityLabel.setStyle(
+                "-fx-font-size: 11px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill:" +  powerup.getRarity().getColorHex() + ";" +
+                        "-fx-padding: 3 8 3 8;" +
+                        "-fx-background-radius: 3px;" +
+                        "-fx-alignment: center;"
+        );
+        rarityLabel.setMaxWidth(Double.MAX_VALUE);
+
+        // Разделитель
+        Line separator = new Line(0, 0, 150, 0);
+        separator.setStroke(javafx.scene.paint.Color.web(powerup.getRarity().getColorHex(), 0.4));
+        separator.setStrokeWidth(2);
+
+        // Эффекты
+        VBox effectsBox = new VBox(5);
+        effectsBox.setStyle("-fx-alignment: center-left;");
+
+        for (Map.Entry<Powerup.StatType, Float> effect : powerup.getEffects().entrySet()) {
+            int percent = Math.round((effect.getValue() - 1) * 100);
+            String sign = percent >= 0 ? "+" : "";
+            String color = percent >= 0 ? "#4CAF50" : "#F44336";
+
+            String statName = formatStatName(effect.getKey());
+
+            Label effectLabel = new Label("• " + statName + ": " + sign + percent + "%");
+            effectLabel.setWrapText(true);
+            effectLabel.setMaxWidth(150);
+            effectLabel.setStyle(
+                    "-fx-font-size: 12px;" +
+                            "-fx-text-fill: " + color + ";"
+            );
+            effectsBox.getChildren().add(effectLabel);
+        }
+
+        card.getChildren().addAll(nameLabel, rarityLabel, separator, effectsBox);
+
+        // Эффекты при наведении
+        card.setOnMouseEntered(e -> {
+            card.setStyle(
+                    card.getStyle() +
+                            "-fx-scale-x: 1.05;" +
+                            "-fx-scale-y: 1.05;"
+            );
+        });
+
+        card.setOnMouseExited(e -> {
+            card.setStyle(
+                    card.getStyle().replaceAll(
+                            "-fx-scale-x: 1.05;" +
+                                    "-fx-scale-y: 1.05;", ""
+                    )
+            );
+        });
+
+        // Клик = выбор усиления
+        card.setOnMouseClicked(e -> {
+            gameClient.send(MessageType.POWERUP_SELECTED, powerup.serialize());
+            dialog.close();
+        });
+
+        return card;
+    }
+
+    private String formatStatName(Powerup.StatType stat) {
+        switch (stat) {
+            case SIZE: return "Size";
+            case SPEED: return "Speed";
+            case HEALTH: return "Health";
+            case BULLET_SPEED: return "Bullet Speed";
+            case FIRE_RATE: return "Fire Rate";
+            case DAMAGE: return "Damage";
+            default: return stat.toString();
         }
     }
 
