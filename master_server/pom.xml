@@ -9,6 +9,7 @@
     </parent>
 
     <artifactId>master_server</artifactId>
+    <packaging>jar</packaging>
 
     <properties>
         <maven.compiler.source>23</maven.compiler.source>

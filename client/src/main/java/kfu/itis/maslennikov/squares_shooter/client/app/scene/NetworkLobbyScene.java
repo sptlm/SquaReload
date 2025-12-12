@@ -13,6 +13,7 @@ import kfu.itis.maslennikov.squares_shooter.client.app.SceneManager;
 import kfu.itis.maslennikov.squares_shooter.client.client.MasterServerConnectionThread;
 import kfu.itis.maslennikov.squares_shooter.client.model.ConnectionConfig;
 import kfu.itis.maslennikov.squares_shooter.client.model.entity.RoomInfo;
+import kfu.itis.maslennikov.squares_shooter.client.protocol.MessageType;
 
 public class NetworkLobbyScene {
     private static final String MASTER_SERVER_HOST = "localhost"; // IP центрального сервера
@@ -34,19 +35,15 @@ public class NetworkLobbyScene {
         // Заголовок
         VBox topBox = new VBox(10);
         topBox.setAlignment(Pos.CENTER);
-
         Label titleLabel = new Label("Network Lobby");
         titleLabel.setFont(Font.font(28));
-
         statusLabel = new Label("Connecting to master server...");
         statusLabel.setTextFill(Color.GRAY);
-
         topBox.getChildren().addAll(titleLabel, statusLabel);
         root.setTop(topBox);
 
         // Таблица комнат
         roomTable = new TableView<>();
-
         TableColumn<RoomInfo, String> nameCol = new TableColumn<>("Room Name");
         nameCol.setCellValueFactory(new PropertyValueFactory<>("roomName"));
         nameCol.setPrefWidth(300);
@@ -57,7 +54,6 @@ public class NetworkLobbyScene {
 
         roomTable.getColumns().addAll(nameCol, playersCol);
         roomTable.setPlaceholder(new Label("No rooms available"));
-
         root.setCenter(roomTable);
 
         // Кнопки
@@ -132,21 +128,18 @@ public class NetworkLobbyScene {
     }
 
     private void handleServerMessage(String message) {
-        String[] parts = message.split(":", 2);
-        String command = parts[0];
-        String data = parts.length > 1 ? parts[1] : "";
+        MessageType messageType = MessageType.fromString(message);
+        String data = MessageType.getData(message);
 
-        switch (command) {
-            case "ROOM_LIST":
+        switch (messageType) {
+            case ROOM_LIST:
                 updateRoomList(data);
                 break;
-
-            case "ROOM_CREATED":
+            case ROOM_CREATED:
                 // Формат: roomId:port
                 String[] roomInfo = data.split(":");
                 String roomId = roomInfo[0];
                 int port = Integer.parseInt(roomInfo[1]);
-
                 // Подключаемся к созданной комнате
                 disconnect();
                 ConnectionConfig config = new ConnectionConfig(MASTER_SERVER_HOST, port);
@@ -157,7 +150,6 @@ public class NetworkLobbyScene {
 
     private void updateRoomList(String data) {
         roomTable.getItems().clear();
-
         if (data.equals("EMPTY")) {
             return;
         }
@@ -171,7 +163,6 @@ public class NetworkLobbyScene {
                 int playerCount = Integer.parseInt(parts[2]);
                 int maxPlayers = Integer.parseInt(parts[3]);
                 int port = Integer.parseInt(parts[4]);
-
                 roomTable.getItems().add(new RoomInfo(roomId, roomName, playerCount, maxPlayers, port));
             }
         }
@@ -219,15 +210,13 @@ public class NetworkLobbyScene {
                     }
 
                     // Отправляем запрос на создание комнаты
-                    String request = "CREATE_ROOM:" + roomName + ";" + totalCycles + ";" + roundsPerCycle + ";"
-                            + powerupsPerCycle;
-
+                    String request = MessageType.CREATE_ROOM + ":" + roomName + ";" + totalCycles + ";" + roundsPerCycle
+                            + ";" + powerupsPerCycle;
                     if (connectionThread != null && connectionThread.isConnected()) {
                         connectionThread.sendMessage(request);
                     } else {
                         showError("Connection Error", "Not connected to master server");
                     }
-
                 } catch (NumberFormatException e) {
                     showError("Invalid Input", "Please enter valid numbers");
                 }
@@ -239,7 +228,6 @@ public class NetworkLobbyScene {
         RoomInfo selected = roomTable.getSelectionModel().getSelectedItem();
         if (selected != null) {
             disconnect();
-
             Platform.runLater(() -> {
                 ConnectionConfig config = new ConnectionConfig(MASTER_SERVER_HOST, selected.getPort());
                 sceneManager.startGame(config);
@@ -249,7 +237,7 @@ public class NetworkLobbyScene {
 
     private void refreshRoomList() {
         if (connectionThread != null && connectionThread.isConnected()) {
-            connectionThread.sendMessage("GET_ROOMS:");
+            connectionThread.sendMessage(MessageType.GET_ROOMS + ":");
         } else {
             showError("Connection Error", "Not connected to master server");
         }

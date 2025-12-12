@@ -12,6 +12,7 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import kfu.itis.maslennikov.squares_shooter.master_server.protocol.MessageType;
 
 public class MasterServer {
     private static final int PORT = 54545;
@@ -36,13 +37,11 @@ public class MasterServer {
             while (running) {
                 Socket socket = serverSocket.accept();
                 System.out.println("New client connected: " + socket.getInetAddress());
-
                 ClientConnection client = new ClientConnection(socket);
                 Thread clientThread = new Thread(client);
                 clientThread.setDaemon(true);
                 clientThread.start();
             }
-
         } catch (IOException e) {
             e.printStackTrace();
         }
@@ -50,10 +49,8 @@ public class MasterServer {
 
     private synchronized String createRoom(String roomName, int totalCycles, int roundsPerCycle, int powerupsPerCycle) {
         String roomId = UUID.randomUUID().toString().substring(0, 8);
-
         // Находим свободный порт для игрового сервера
         int gamePort = findFreePort();
-
         GameRoom room = new GameRoom(roomId, roomName, gamePort, totalCycles, roundsPerCycle, powerupsPerCycle);
         rooms.put(roomId, room);
 
@@ -97,13 +94,14 @@ public class MasterServer {
                     .append(room.getPort());
             i++;
         }
+
         return sb.toString();
     }
 
     private void broadcastRoomList() {
         String roomList = getRoomList();
         for (ClientConnection client : lobbyClients) {
-            client.send("ROOM_LIST:" + roomList);
+            client.send(MessageType.ROOM_LIST + ":" + roomList);
         }
     }
 
@@ -129,17 +127,15 @@ public class MasterServer {
             try {
                 out = new PrintWriter(socket.getOutputStream(), true);
                 in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-
                 lobbyClients.add(this);
 
                 // Отправляем текущий список комнат
-                send("ROOM_LIST:" + getRoomList());
+                send(MessageType.ROOM_LIST + ":" + getRoomList());
 
                 String message;
                 while ((message = in.readLine()) != null) {
                     handleMessage(message);
                 }
-
             } catch (IOException e) {
                 System.out.println("Client disconnected");
             } finally {
@@ -149,28 +145,24 @@ public class MasterServer {
         }
 
         private void handleMessage(String message) {
-            String[] parts = message.split(":", 2);
-            String command = parts[0];
-            String data = parts.length > 1 ? parts[1] : "";
+            MessageType messageType = MessageType.fromString(message);
+            String data = MessageType.getData(message);
 
-            switch (command) {
-                case "CREATE_ROOM":
+            switch (messageType) {
+                case CREATE_ROOM:
                     // Формат: roomName;totalCycles;roundsPerCycle;powerupsPerCycle
                     String[] params = data.split(";");
                     String roomName = params[0];
                     int totalCycles = Integer.parseInt(params[1]);
                     int roundsPerCycle = Integer.parseInt(params[2]);
                     int powerupsPerCycle = Integer.parseInt(params[3]);
-
                     String roomInfo = createRoom(roomName, totalCycles, roundsPerCycle, powerupsPerCycle);
-                    send("ROOM_CREATED:" + roomInfo);
+                    send(MessageType.ROOM_CREATED + ":" + roomInfo);
                     break;
-
-                case "GET_ROOMS":
-                    send("ROOM_LIST:" + getRoomList());
+                case GET_ROOMS:
+                    send(MessageType.ROOM_LIST + ":" + getRoomList());
                     break;
-
-                case "ROOM_FINISHED":
+                case ROOM_FINISHED:
                     // Игровой сервер уведомляет об окончании игры
                     removeRoom(data);
                     break;
@@ -200,7 +192,6 @@ public class MasterServer {
         private int roundsPerCycle;
         private int powerupsPerCycle;
         private final int maxPlayers = 2;
-
         private GameServer gameServer;
         private Thread serverThread;
 
@@ -216,7 +207,6 @@ public class MasterServer {
 
         public void start() {
             gameServer = new GameServer(port, totalCycles, roundsPerCycle, powerupsPerCycle);
-
             gameServer.setOnGameFinishedCallback(() -> {
                 System.out.println("- Game finished in room " + roomId);
                 removeRoom(roomId);
@@ -229,7 +219,6 @@ public class MasterServer {
                         gameServer.start();
                     },
                     "GameServer-" + roomId);
-
             serverThread.setDaemon(false);
             serverThread.start();
         }
