@@ -353,6 +353,10 @@ public class GameApplication {
 
     private void renderPlayer(
             float x, float y, float size, float health, float reload, Color playerColor, int playerId) {
+
+        if (health <= 0) {
+            return;
+        }
         // Рисуем игрока
         // обводка
         gc.setFill(playerColor.darker());

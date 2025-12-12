@@ -36,6 +36,11 @@ public class ServerSetupScene {
         roundsSpinner.setMaxWidth(200);
         roundsSpinner.setEditable(true);
 
+        Label powerupsLabel = new Label("Powerups per Cycle:");
+        Spinner<Integer> powerupsSpinner = new Spinner<>(1, 10, 5);
+        powerupsSpinner.setMaxWidth(200);
+        powerupsSpinner.setEditable(true);
+
         Button startButton = new Button("Start Server & Play");
         startButton.setPrefWidth(200);
 
@@ -47,8 +52,9 @@ public class ServerSetupScene {
                 int port = Integer.parseInt(portField.getText());
                 int cycles = cyclesSpinner.getValue();
                 int roundsPerCycle = roundsSpinner.getValue();
+                int powerupsPerCycle = powerupsSpinner.getValue();
 
-                GameServer server = new GameServer(port, cycles, roundsPerCycle);
+                GameServer server = new GameServer(port, cycles, roundsPerCycle, powerupsPerCycle);
 
                 Thread serverThread = new Thread(() -> server.start());
                 serverThread.setDaemon(true);
@@ -82,10 +88,12 @@ public class ServerSetupScene {
                         cyclesSpinner,
                         roundsLabel,
                         roundsSpinner,
+                        powerupsLabel,
+                        powerupsSpinner,
                         startButton,
                         backButton);
 
-        scene = new Scene(layout, 400, 350);
+        scene = new Scene(layout, 400, 400);
     }
 
     private void showAlert(String title, String content) {

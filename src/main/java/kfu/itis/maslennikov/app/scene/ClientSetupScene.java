@@ -54,7 +54,7 @@ public class ClientSetupScene {
         layout.setPadding(new Insets(40));
         layout.getChildren().addAll(titleLabel, hostLabel, hostField, portLabel, portField, connectButton, backButton);
 
-        scene = new Scene(layout, 400, 350);
+        scene = new Scene(layout, 400, 400);
     }
 
     private void showAlert(String title, String content) {

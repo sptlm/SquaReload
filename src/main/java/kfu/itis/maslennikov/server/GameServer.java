@@ -15,6 +15,7 @@ public class GameServer {
     private int port;
     private int totalCycles;
     private int roundsPerCycle; // Количество раундов для победы в цикле
+    private int powerupsPerCycle; // Новый параметр - количество усилений
     private int currentCycle = 0;
     private ServerSocket serverSocket;
     private List<ClientHandler> clients = new ArrayList<>();
@@ -26,10 +27,11 @@ public class GameServer {
     private int[] winsInCycle = new int[2];
     private int[] totalCycleWins = new int[2];
 
-    public GameServer(int port, int totalCycles, int roundsPerCycle) {
+    public GameServer(int port, int totalCycles, int roundsPerCycle, int powerupsPerCycle) {
         this.port = port;
         this.totalCycles = totalCycles;
         this.roundsPerCycle = roundsPerCycle;
+        this.powerupsPerCycle = Math.max(1, powerupsPerCycle);
         this.gameState = new GameState();
         this.gameState.setRoundsToWin(roundsPerCycle);
     }
@@ -40,6 +42,7 @@ public class GameServer {
             System.out.println("Server started on port " + port);
             System.out.println("Total cycles: " + totalCycles);
             System.out.println("Rounds per cycle: " + roundsPerCycle);
+            System.out.println("Powerups per cycle: " + powerupsPerCycle);
 
             while (clients.size() < 2 && running) {
                 Socket socket = serverSocket.accept();
@@ -98,6 +101,7 @@ public class GameServer {
                     if (gameState.isRoundActive()) {
                         gameState.update();
 
+
                         if (gameState.getPlayer1().getHealth() <= 0
                                 || gameState.getPlayer2().getHealth() <= 0) {
                             handleRoundEnd();
@@ -117,6 +121,7 @@ public class GameServer {
         winsInCycle[winner]++;
 
         // Отправляем результат раунда с текущим счётом
+        broadcast(MessageType.GAME_STATE, gameState.serialize());
         broadcast(MessageType.ROUND_END, winner + ":" + winsInCycle[0] + ":" + winsInCycle[1]);
 
         if (winsInCycle[winner] >= roundsPerCycle) {
@@ -153,9 +158,8 @@ public class GameServer {
             try {
                 Thread.sleep(2000);
 
-                // Генерируем усиления для каждого игрока
-                List<Powerup> powerups1 = PowerupRegistry.getRandomPowerups(3);
-                List<Powerup> powerups2 = PowerupRegistry.getRandomPowerups(3);
+                List<Powerup> powerups1 = PowerupRegistry.getRandomPowerups(powerupsPerCycle);
+                List<Powerup> powerups2 = PowerupRegistry.getRandomPowerups(powerupsPerCycle);
 
                 String powerupsData1 = serializePowerups(powerups1);
                 String powerupsData2 = serializePowerups(powerups2);

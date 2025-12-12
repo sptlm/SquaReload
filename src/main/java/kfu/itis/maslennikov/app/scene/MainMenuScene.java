@@ -38,7 +38,7 @@ public class MainMenuScene {
         layout.setPadding(new Insets(50));
         layout.getChildren().addAll(titleLabel, hostButton, joinButton, exitButton);
 
-        scene = new Scene(layout, 450, 350);
+        scene = new Scene(layout, 450, 400);
     }
 
     public Scene getScene() {
