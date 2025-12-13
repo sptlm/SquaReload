@@ -9,7 +9,7 @@ public class Player {
 
     private float health;
     private float maxHealth = 100;
-    private float size = 50;
+    private float size = 60;
     private float speed = 6;
 
     private float bulletSpeed = 13;
@@ -18,10 +18,13 @@ public class Player {
 
     private String movement = "STOP";
     private boolean onGround = false;
-    private final float JUMP_FORCE = 17;
+    private final float JUMP_FORCE = 18;
     private final float GRAVITY = 0.9f;
     private final float ACCELERATION = 0.1f;
     private final float FRICTION = 0.15f;
+
+    private static final float SCREEN_WIDTH = 1920f;
+    private static final float SCREEN_HEIGHT = 1080f;
 
     private long lastShotTime = 0;
     private List<Bullet> newBullets = new ArrayList<>();
@@ -63,7 +66,7 @@ public class Player {
         y += vy;
 
         if (x < 0) x = 0;
-        if (x > 1920 - size) x = 1920 - size;
+        if (x > SCREEN_WIDTH - size) x = SCREEN_WIDTH - size;
 
         // Проверка коллизии с платформами
         onGround = false;
@@ -75,7 +78,7 @@ public class Player {
         }
 
         // Падение за пределы карты
-        if (y > 1080) {
+        if (y > SCREEN_HEIGHT) {
             health = 0;
         }
     }
@@ -218,4 +221,3 @@ public class Player {
         return fireRate;
     }
 }
-

@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
-import javafx.geometry.Pos;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.canvas.GraphicsContext;
@@ -22,6 +21,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Line;
 import javafx.scene.text.Font;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -43,11 +43,7 @@ public class GameApplication {
     private Stage stage;
     private ResizableCanvas canvas;
     private GraphicsContext gc;
-    private Label statusLabel;
-    private Label healthLabel;
-    private Label scoreLabel;
-    private Label roundScoreLabel; // счёт в текущем цикле
-    private VBox infoPanel;
+
 
     // Счетчик побед по циклам и раундам
     private int myCycleWins = 0;
@@ -55,6 +51,8 @@ public class GameApplication {
     private int myRoundWins = 0;
     private int opponentRoundWins = 0;
     private int roundsToWin = 2;
+    private float player1MaxHealth = 0f;
+    private float player2MaxHealth = 0f;
 
     private final Set<KeyCode> pressedKeys = new HashSet<>();
 
@@ -75,6 +73,10 @@ public class GameApplication {
     private Image player1Texture;
     private Image player2Texture;
     private Image bulletTexture;
+
+    // HUD элементы
+    private String currentMapName = "";
+    private String statusMessage = "Connecting...";
 
     public GameApplication(ConnectionConfig config, SceneManager sceneManager) {
         this.connectionConfig = config;
@@ -110,20 +112,17 @@ public class GameApplication {
 
         BorderPane root = new BorderPane();
 
-        // Используем ResizableCanvas
         canvas = new ResizableCanvas();
         gc = canvas.getGraphicsContext2D();
         canvas.setFocusTraversable(true);
 
-        infoPanel = createInfoPanel();
         root.setCenter(canvas);
-        root.setTop(infoPanel);
 
         Scene scene = new Scene(root, 1920, 1080);
 
         // Привязываем размер canvas к размеру сцены
         canvas.widthProperty().bind(scene.widthProperty());
-        canvas.heightProperty().bind(scene.heightProperty().subtract(infoPanel.heightProperty()));
+        canvas.heightProperty().bind(scene.heightProperty());
 
         setupInputHandlers(scene);
         stage.setScene(scene);
@@ -144,34 +143,6 @@ public class GameApplication {
 
         // Подключаемся к серверу
         gameClient.start(connectionConfig.host(), connectionConfig.port());
-    }
-
-    private VBox createInfoPanel() {
-        VBox infoPanel = new VBox(10);
-        infoPanel.setAlignment(Pos.CENTER);
-        infoPanel.setStyle("-fx-background-color: #333; -fx-padding: 10;");
-
-        statusLabel = new Label("Connecting...");
-        statusLabel.setTextFill(Color.WHITE);
-        statusLabel.setFont(Font.font(16));
-
-        healthLabel = new Label("Health: 100");
-        healthLabel.setTextFill(Color.WHITE);
-
-        scoreLabel = new Label("Cycles won: 0 - 0");
-        scoreLabel.setTextFill(Color.WHITE);
-
-        // Показываем счёт раундов для обоих игроков
-        roundScoreLabel = new Label("Current cycle: You 0/2 - Opponent 0/2");
-        roundScoreLabel.setTextFill(Color.WHITE);
-        roundScoreLabel.setFont(Font.font(14));
-
-        Label controlsLabel = new Label("Controls: A/D - Move, W - Jump, Mouse - Aim/Shoot");
-        controlsLabel.setTextFill(Color.LIGHTGRAY);
-        controlsLabel.setFont(Font.font(12));
-
-        infoPanel.getChildren().addAll(statusLabel, healthLabel, scoreLabel, roundScoreLabel, controlsLabel);
-        return infoPanel;
     }
 
     private void setupInputHandlers(Scene scene) {
@@ -253,8 +224,7 @@ public class GameApplication {
     private void handleNewCycle(String data) {
         String[] cycleData = data.split(":");
         int cycleNum = Integer.parseInt(cycleData[0]);
-        String map = cycleData[1];
-
+        currentMapName = cycleData[1];
         if (cycleData.length > 2) {
             roundsToWin = Integer.parseInt(cycleData[2]);
         }
@@ -262,24 +232,21 @@ public class GameApplication {
         // Сбрасываем счёт раундов в новом цикле
         myRoundWins = 0;
         opponentRoundWins = 0;
+        statusMessage = "Cycle " + cycleNum + " started!";
 
-        statusLabel.setText("Cycle " + cycleNum + " - Map: " + map);
-        updateScoreLabel();
-        updateRoundScoreLabel();
+        player1MaxHealth = 0f;
+        player2MaxHealth = 0f;
     }
 
     private void handleCycleEnd(String data) {
         int cycleWinner = Integer.parseInt(data);
-
         if (cycleWinner == myPlayerId) {
             myCycleWins++;
+            statusMessage = "You won the cycle! Choose a powerup!";
         } else {
             opponentCycleWins++;
+            statusMessage = "You lost the cycle! Choose a powerup!";
         }
-
-        String cycleText = (cycleWinner == myPlayerId) ? "You won the cycle!" : "You lost the cycle!";
-        statusLabel.setText(cycleText + " - Choose a powerup!");
-        updateScoreLabel();
     }
 
     private void handleGameEnd(String data) {
@@ -293,20 +260,6 @@ public class GameApplication {
         }
 
         showGameEndDialog(score1, score2);
-    }
-
-    private void updateHP() {
-        float myHealth = myPlayerId == 0 ? gameState.getPlayer1Health() : gameState.getPlayer2Health();
-        healthLabel.setText(String.format("Health: %.0f", myHealth));
-    }
-
-    private void updateScoreLabel() {
-        scoreLabel.setText(String.format("Cycles won: %d - %d", myCycleWins, opponentCycleWins));
-    }
-
-    private void updateRoundScoreLabel() {
-        roundScoreLabel.setText(String.format(
-                "Current cycle: You %d/%d - Opponent %d/%d", myRoundWins, roundsToWin, opponentRoundWins, roundsToWin));
     }
 
     private void startRenderLoop() {
@@ -357,6 +310,16 @@ public class GameApplication {
         }
 
         // Рисуем игроков
+        float p1Health = gameState.getPlayer1Health();
+        float p2Health = gameState.getPlayer2Health();
+        if (p1Health > 0 && player1MaxHealth == 0f) {
+            player1MaxHealth = p1Health;
+        }
+        if (p2Health > 0 && player2MaxHealth == 0f) {
+            player2MaxHealth = p2Health;
+        }
+
+
         renderPlayer(
                 gameState.getPlayer1X(),
                 gameState.getPlayer1Y(),
@@ -382,8 +345,138 @@ public class GameApplication {
         float myReload = myPlayerId == 0 ? gameState.getPlayer1Reload() : gameState.getPlayer2Reload();
         renderReloadIndicator(lastMouseX, lastMouseY, myReload);
 
+        renderHUD();
+
         // Восстанавливаем состояние
         gc.restore();
+    }
+
+    private void renderHUD() {
+        Color myColor = myPlayerId == 0 ? Color.BLUE : Color.RED;
+        // Название карты и счет циклов (верх по центру)
+        gc.setFont(Font.font("Arial", 24));
+        gc.setTextAlign(TextAlignment.CENTER);
+
+        // Тень для текста
+        gc.setFill(Color.BLACK);
+        gc.fillText(currentMapName, GAME_WIDTH / 2 + 2, 42);
+
+        // Название карты
+        gc.setFill(Color.WHITE);
+        gc.fillText(currentMapName, GAME_WIDTH / 2, 40);
+
+        // Счет циклов
+        String cycleScore = "You  "+ myCycleWins + " - " + opponentCycleWins + "  Enemy";
+        gc.setFont(Font.font("Arial", 32));
+        gc.setFill(Color.BLACK);
+        gc.fillText(cycleScore, GAME_WIDTH / 2 + 2, 77);
+        gc.setFill(Color.WHITE);
+        gc.fillText(cycleScore, GAME_WIDTH / 2, 75);
+
+        // Сброс выравнивания
+        gc.setTextAlign(TextAlignment.LEFT);
+
+        // HP моего игрока (левый нижний угол)
+        float myHealth = myPlayerId == 0 ?
+                gameState.getPlayer1Health() : gameState.getPlayer2Health();
+
+
+        // Фон для HP
+        gc.setFill(Color.rgb(0, 0, 0, 0.6));
+        gc.fillRoundRect(20, GAME_HEIGHT - 80, 200, 60, 10, 10);
+
+        // Текст HP
+        gc.setFont(Font.font("Arial", 18));
+        gc.setFill(Color.WHITE);
+        gc.fillText("Health", 30, GAME_HEIGHT - 60);
+
+        // Полоса HP
+        gc.setFill(Color.DARKGRAY);
+        gc.fillRoundRect(30, GAME_HEIGHT - 40, 180, 20, 5, 5);
+
+        gc.setFill(myColor);
+        float myMaxHealth = myPlayerId == 0 ? player1MaxHealth : player2MaxHealth;
+        if (myMaxHealth == 0f) {
+            myMaxHealth = 100f;
+        }
+
+        float healthPercent = myHealth / myMaxHealth;
+        gc.fillRoundRect(30, GAME_HEIGHT - 40, 180 * healthPercent, 20, 5, 5);
+
+        // Значение HP
+        gc.setFont(Font.font("Arial", 16));
+        gc.setFill(Color.WHITE);
+        gc.setTextAlign(TextAlignment.CENTER);
+        gc.fillText(String.format("%.0f", myHealth), 120, GAME_HEIGHT - 25);
+        gc.setTextAlign(TextAlignment.LEFT);
+
+        // Индикаторы раундов - мой игрок (левая сторона)
+        renderRoundIndicators(30, 120, myColor, myRoundWins, roundsToWin, true);
+
+        // Индикаторы раундов - противник (правая сторона)
+        Color opponentColor = myPlayerId == 0 ? Color.RED : Color.BLUE;
+        renderRoundIndicators(GAME_WIDTH - 30, 120, opponentColor,
+                opponentRoundWins, roundsToWin, false);
+
+        // Статусное сообщение (если есть)
+        if (statusMessage != null && !statusMessage.isEmpty()) {
+            gc.setFont(Font.font("Arial", 20));
+            gc.setTextAlign(TextAlignment.CENTER);
+
+            // Фон для сообщения
+            double messageWidth = statusMessage.length() * 12;
+            gc.setFill(Color.rgb(0, 0, 0, 0.7));
+            gc.fillRoundRect(GAME_WIDTH / 2 - messageWidth / 2 - 10, 110,
+                    messageWidth + 20, 35, 10, 10);
+
+            // Сообщение
+            gc.setFill(Color.WHITE);
+            gc.fillText(statusMessage, GAME_WIDTH / 2, 133);
+
+            gc.setTextAlign(TextAlignment.LEFT);
+        }
+    }
+
+    private void renderRoundIndicators(double x, double y, Color color,
+                                       int wins, int total, boolean leftAlign) {
+        double circleRadius = 15;
+        double spacing = 40;
+
+        // Фон
+        double bgWidth = total * spacing + 20;
+        double bgX = leftAlign ? x - 10 : x - bgWidth + 10;
+        gc.setFill(Color.rgb(0, 0, 0, 0.6));
+        gc.fillRoundRect(bgX, y - circleRadius - 10, bgWidth, circleRadius * 2 + 20, 10, 10);
+
+        // Надпись "Rounds"
+        gc.setFont(Font.font("Arial", 12));
+        gc.setFill(Color.WHITE);
+        double textX = leftAlign ? x + 5 : x - bgWidth + 15;
+        gc.fillText("Rounds", textX, y - circleRadius - 15);
+
+        for (int i = 0; i < total; i++) {
+            double circleX = leftAlign ?
+                    x + i * spacing + circleRadius :
+                    x - bgWidth + 20 + i * spacing + circleRadius;
+
+            // Обводка
+            gc.setStroke(color.darker());
+            gc.setLineWidth(3);
+            gc.strokeOval(circleX - circleRadius, y - circleRadius,
+                    circleRadius * 2, circleRadius * 2);
+
+            // Заливка (если раунд выигран)
+            if (i < wins) {
+                gc.setFill(color);
+                gc.fillOval(circleX - circleRadius + 2, y - circleRadius + 2,
+                        circleRadius * 2 - 4, circleRadius * 2 - 4);
+            } else {
+                // Пустой кружок
+                gc.setFill(Color.rgb(50, 50, 50, 0.8));
+                gc.fillOval(circleX - circleRadius + 2, y - circleRadius + 2,
+                        circleRadius * 2 - 4, circleRadius * 2 - 4);
+            }
+        }
     }
 
     private void renderPlayer(
@@ -410,10 +503,14 @@ public class GameApplication {
         }
 
         // полоса hp
+        float maxHealth = (playerId == 0) ? player1MaxHealth : player2MaxHealth;
+        if (maxHealth == 0f) {
+            maxHealth = 100f;
+        }
         gc.setFill(Color.DARKGRAY);
         gc.fillRect(x, y - 15, size, 5);
         gc.setFill(Color.LAWNGREEN);
-        float healthPercent = health / 100.0f;
+        float healthPercent = health / maxHealth;
         gc.fillRect(x + size / 2 * (1 - healthPercent), y - 15, size * healthPercent, 5);
 
         // Полоса cd
@@ -752,19 +849,16 @@ public class GameApplication {
     // ========== Callback методы от GameClient ==========
 
     public void onConnected() {
-        Platform.runLater(() -> statusLabel.setText("Connected! Waiting for opponent..."));
+        Platform.runLater(() -> statusMessage = "Connected! Waiting for opponent...");
     }
-
     public void onConnectionError(String error) {
         Platform.runLater(() -> {
-            statusLabel.setText("Connection Error!");
             showErrorAndReturnToMenu("Connection Error", "Could not connect to server: " + error);
         });
     }
 
     public void onConnectionLost() {
         Platform.runLater(() -> {
-            statusLabel.setText("Connection Lost!");
             showErrorAndReturnToMenu("Connection Lost", "Connection to server was lost.");
         });
     }
@@ -791,48 +885,37 @@ public class GameApplication {
             switch (type) {
                 case PLAYER_ID:
                     myPlayerId = Integer.parseInt(data);
-                    statusLabel.setText("You are Player " + (myPlayerId + 1));
+                    statusMessage = "You are Player " + (myPlayerId + 1);
                     break;
-
                 case NEW_CYCLE:
                     handleNewCycle(data);
                     break;
-
                 case NEW_ROUND:
                     gameState.loadMap(data);
-                    statusLabel.setText("New Round! Map: " + data);
+                    currentMapName = data;
                     break;
-
                 case GAME_STATE:
                     gameState.deserialize(data);
-                    updateHP();
                     break;
-
                 case ROUND_END:
                     String[] roundData = data.split(":");
                     int roundWinner = Integer.parseInt(roundData[0]);
-
                     if (roundData.length > 2) {
                         int p1Wins = Integer.parseInt(roundData[1]);
                         int p2Wins = Integer.parseInt(roundData[2]);
-
                         myRoundWins = myPlayerId == 0 ? p1Wins : p2Wins;
                         opponentRoundWins = myPlayerId == 0 ? p2Wins : p1Wins;
-                        updateRoundScoreLabel();
                     }
-
-                    String winText = (roundWinner == myPlayerId) ? "You won the round!" : "You lost the round!";
-                    statusLabel.setText(winText);
+                    statusMessage = (roundWinner == myPlayerId) ?
+                            "You won the round!" : "You lost the round!";
                     break;
-
                 case CYCLE_END:
                     handleCycleEnd(data);
                     break;
-
                 case POWERUP_CHOICE:
                     showPowerupChoice(data);
+                    statusMessage = "";
                     break;
-
                 case GAME_END:
                     handleGameEnd(data);
                     break;

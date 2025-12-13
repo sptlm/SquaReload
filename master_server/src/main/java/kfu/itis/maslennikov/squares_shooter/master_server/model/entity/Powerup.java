@@ -16,7 +16,7 @@ public class Powerup {
 
     public Powerup addEffect(StatType stat, float multiplier) {
         effects.put(stat, multiplier);
-        return this; // Для цепочки вызовов
+        return this;
     }
 
     public String getName() {

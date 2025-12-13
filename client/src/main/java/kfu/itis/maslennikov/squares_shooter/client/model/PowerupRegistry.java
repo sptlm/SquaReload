@@ -89,7 +89,7 @@ public class PowerupRegistry {
                 .addEffect(Powerup.StatType.HEALTH, 1.3f)
                 .addEffect(Powerup.StatType.SPEED, 0.85f));
 
-        // ========== LEGENDARY (Легендарные) ==========
+        // ========== LEGENDARY ==========
         ALL_POWERUPS.add(new Powerup("God Mode", Powerup.Rarity.LEGENDARY)
                 .addEffect(Powerup.StatType.HEALTH, 1.5f)
                 .addEffect(Powerup.StatType.DAMAGE, 1.4f)
@@ -147,7 +147,7 @@ public class PowerupRegistry {
             }
         }
 
-        return powerups.getFirst();
+        return powerups.get(0);
     }
 
     public static List<Powerup> getAllPowerups() {
