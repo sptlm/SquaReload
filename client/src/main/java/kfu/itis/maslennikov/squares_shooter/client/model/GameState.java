@@ -15,16 +15,16 @@ public class GameState {
     private int roundsToWin = 2; // Количество раундов для победы в цикле
 
     public GameState() {
-        player1 = new Player(0, 100, 500);
-        player2 = new Player(1, 700, 500);
+        player1 = new Player(0, 240, 900);  // было 100, 500
+        player2 = new Player(1, 1680, 900); // было 700, 500
         bullets = new ArrayList<>();
         roundActive = false;
     }
 
     public void resetRound(String mapName) {
         this.currentMap = new GameMap(mapName);
-        player1.reset(100, 500);
-        player2.reset(700, 500);
+        player1.reset(240, 900);   // было 100, 500
+        player2.reset(1680, 900);  // было 700, 500
         bullets.clear();
         roundActive = true;
     }

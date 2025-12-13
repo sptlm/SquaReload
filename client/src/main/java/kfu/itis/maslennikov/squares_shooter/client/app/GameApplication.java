@@ -1,5 +1,7 @@
 package kfu.itis.maslennikov.squares_shooter.client.app;
 
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +13,7 @@ import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -25,7 +28,6 @@ import javafx.stage.StageStyle;
 import kfu.itis.maslennikov.squares_shooter.client.client.GameClient;
 import kfu.itis.maslennikov.squares_shooter.client.model.ClientGameState;
 import kfu.itis.maslennikov.squares_shooter.client.model.ConnectionConfig;
-import kfu.itis.maslennikov.squares_shooter.client.model.PowerupRegistry;
 import kfu.itis.maslennikov.squares_shooter.client.model.entity.PlatformTile;
 import kfu.itis.maslennikov.squares_shooter.client.model.entity.Powerup;
 import kfu.itis.maslennikov.squares_shooter.client.protocol.MessageType;
@@ -58,21 +60,48 @@ public class GameApplication {
 
     // Для стрельбы
     private boolean isShooting = false;
-    private double lastMouseX = 400;
-    private double lastMouseY = 300;
+    private double lastMouseX = 960;
+    private double lastMouseY = 540;
 
     // Константы для игрового мира
-    private static final double GAME_WIDTH = 800;
-    private static final double GAME_HEIGHT = 600;
+    private static final double GAME_WIDTH = 1920;
+    private static final double GAME_HEIGHT = 1080;
 
     // Для остановки игрового цикла
     private AnimationTimer gameLoop;
+
+    private Image platformTexture;
+    private Image backgroundTexture;
+    private Image player1Texture;
+    private Image player2Texture;
+    private Image bulletTexture;
 
     public GameApplication(ConnectionConfig config, SceneManager sceneManager) {
         this.connectionConfig = config;
         this.sceneManager = sceneManager;
         this.gameClient = new GameClient(this);
         this.gameState = new ClientGameState();
+
+        loadTextures();
+    }
+
+    private void loadTextures() {
+        try {
+            InputStream platformStream = getClass().getResourceAsStream("/textures/wood-tile.png");
+            InputStream backgroundStream = getClass().getResourceAsStream("/textures/cloud-sky-background.jpg");
+            InputStream player1Stream = getClass().getResourceAsStream("/textures/cat-player.png");
+            InputStream player2Stream = getClass().getResourceAsStream("/textures/cat-player-2.png");
+            InputStream bulletStream = getClass().getResourceAsStream("/textures/bullet.png");
+
+            if (platformStream != null) platformTexture = new Image(platformStream);
+            if (backgroundStream != null) backgroundTexture = new Image(backgroundStream);
+            if (player1Stream != null) player1Texture = new Image(player1Stream);
+            if (player2Stream != null) player2Texture = new Image(player2Stream);
+            if (bulletStream != null) bulletTexture = new Image(bulletStream);
+
+        } catch (Exception e) {
+            System.err.println("Error loading textures: " + e.getMessage());
+        }
     }
 
     public void start(Stage stage) {
@@ -90,7 +119,7 @@ public class GameApplication {
         root.setCenter(canvas);
         root.setTop(infoPanel);
 
-        Scene scene = new Scene(root, 1024, 768);
+        Scene scene = new Scene(root, 1920, 1080);
 
         // Привязываем размер canvas к размеру сцены
         canvas.widthProperty().bind(scene.widthProperty());
@@ -310,12 +339,21 @@ public class GameApplication {
         gc.scale(scale, scale);
 
         // Рисуем фон игрового поля
-        gc.setFill(Color.LIGHTBLUE);
-        gc.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+        if (backgroundTexture != null) {
+            gc.drawImage(backgroundTexture, 0, 0, GAME_WIDTH, GAME_HEIGHT);
+        } else {
+            gc.setFill(Color.LIGHTBLUE);
+            gc.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+        }
 
         // Рисуем платформы
         for (PlatformTile platform : gameState.getPlatforms()) {
-            renderPlatform(platform.getX(), platform.getY(), platform.getWidth(), platform.getHeight());
+            if (platformTexture != null) {
+                drawTiledPlatform(gc, platformTexture, platform);
+            } else {
+                renderPlatform(platform.getX(), platform.getY(),
+                        platform.getWidth(), platform.getHeight());
+            }
         }
 
         // Рисуем игроков
@@ -355,13 +393,21 @@ public class GameApplication {
             return;
         }
         // Рисуем игрока
-        // обводка
-        gc.setFill(playerColor.darker());
-        gc.fillRect(x - 2, y - 2, size + 4, size + 4);
+        // Выбираем текстуру в зависимости от ID игрока
+        Image playerTexture = (playerId == 0) ? player1Texture : player2Texture;
 
-        // Заливка
-        gc.setFill(playerColor);
-        gc.fillRect(x, y, size, size);
+        if (playerTexture != null) {
+            // Рисуем текстуру игрока
+            gc.drawImage(playerTexture, x, y, size, size);
+        } else {
+            // Обводка
+            gc.setFill(playerColor.darker());
+            gc.fillRect(x - 2, y - 2, size + 4, size + 4);
+
+            // Заливка
+            gc.setFill(playerColor);
+            gc.fillRect(x, y, size, size);
+        }
 
         // полоса hp
         gc.setFill(Color.DARKGRAY);
@@ -386,8 +432,9 @@ public class GameApplication {
 
     private void renderPlatform(float x, float y, float width, float height) {
         // обводка
-        gc.setFill(Color.BROWN.darker());
-        gc.fillRect(x - 2, y - 2, width + 4, height + 4);
+        gc.setStroke(Color.BROWN.darker());
+        gc.setLineWidth(2);
+        gc.strokeRect(x, y, width, height);
 
         // заливка
         gc.setFill(Color.BROWN);
@@ -396,34 +443,42 @@ public class GameApplication {
 
     private void renderBullet(float x, float y, float vx, float vy) {
         gc.save();
-
         double angle = Math.toDegrees(Math.atan2(vy, vx));
-
         gc.translate(x, y);
         gc.rotate(angle);
 
-        // обводка
-        gc.setFill(Color.ORANGE.darker());
-        gc.fillRect(-9, -4, 18, 8);
+        if (bulletTexture != null) {
+            gc.drawImage(bulletTexture, -9, -4, 18, 8);
+        } else {
+            // Обводка
+            gc.setFill(Color.ORANGE.darker());
+            gc.fillRect(-9, -4, 18, 8);
 
-        // заливка
-        gc.setFill(Color.ORANGE);
-        gc.fillRect(-8, -3, 16, 6);
+            // Заливка
+            gc.setFill(Color.ORANGE);
+            gc.fillRect(-8, -3, 16, 6);
+        }
 
         gc.restore();
     }
 
     private void renderReloadIndicator(double mouseX, double mouseY, float reload) {
-        double radius = 12;
+        double radius = 16;
         double thickness = 3; // Толщина кольца
 
-        // Фоновое кольцо
-        gc.setStroke(Color.rgb(80, 80, 80, 0.5));
-        gc.setLineWidth(thickness);
-        gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
 
         // Прогресс-кольцо
         if (reload < 1.0f) {
+            // обводка
+            gc.setStroke(Color.BLACK);
+            gc.setLineWidth(thickness + 2);
+            gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
+
+            // Фоновое кольцо
+            gc.setStroke(Color.rgb(80, 80, 80, 0.5));
+            gc.setLineWidth(thickness);
+            gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
+
             // Плавная смена цвета кольца
             Color ringColor = Color.rgb(255 - (int) (reload * 100), 100 + (int) (reload * 155), 0);
             gc.setStroke(ringColor);
@@ -435,23 +490,50 @@ public class GameApplication {
             gc.strokeArc(mouseX - radius, mouseY - radius, radius * 2, radius * 2, startAngle, arcExtent, ArcType.OPEN);
         } else {
             // Полностью заряжено - зеленое кольцо
-            gc.setStroke(Color.LAWNGREEN);
-            gc.setLineWidth(thickness);
-            gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
+            // gc.setStroke(Color.LAWNGREEN);
+            // gc.setLineWidth(thickness);
+            // gc.strokeOval(mouseX - radius, mouseY - radius, radius * 2, radius * 2);
         }
 
         // Крестик прицела
+        double crossSize = 8;
+        // Черная обводка крестика
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(4);
+        gc.strokeLine(mouseX - crossSize, mouseY, mouseX + crossSize, mouseY);
+        gc.strokeLine(mouseX, mouseY - crossSize, mouseX, mouseY + crossSize);
+
+        // Белый крестик
         gc.setStroke(Color.WHITE);
-        gc.setLineWidth(2);
-        double crossSize = 6;
+        gc.setLineWidth(3);
         gc.strokeLine(mouseX - crossSize, mouseY, mouseX + crossSize, mouseY);
         gc.strokeLine(mouseX, mouseY - crossSize, mouseX, mouseY + crossSize);
     }
 
+    private void drawTiledPlatform(GraphicsContext gc, Image texture, PlatformTile platform) {
+        double texWidth = texture.getWidth();
+        double texHeight = texture.getHeight();
+
+        double endX = platform.getX() + platform.getWidth();
+        double endY = platform.getY() + platform.getHeight();
+
+        for (double y = platform.getY(); y < endY; y += texHeight) {
+            for (double x = platform.getX(); x < endX; x += texWidth) {
+                // Вычисляем размер для крайних тайлов
+                double drawWidth = Math.min(texWidth, endX - x);
+                double drawHeight = Math.min(texHeight, endY - y);
+
+                gc.drawImage(texture,
+                        0, 0, drawWidth, drawHeight,  // Исходная область текстуры
+                        x, y, drawWidth, drawHeight   // Целевая область на canvas
+                );
+            }
+        }
+    }
+
     private void showPowerupChoice(String powerupsData) {
         String[] powerupsArray = powerupsData.split(";");
-        /// TODO List<Powerup> powerups = new ArrayList<>();
-        List<Powerup> powerups = PowerupRegistry.getAllPowerups();
+        List<Powerup> powerups = new ArrayList<>();
         for (String powerupData : powerupsArray) {
             powerups.add(Powerup.deserialize(powerupData));
         }

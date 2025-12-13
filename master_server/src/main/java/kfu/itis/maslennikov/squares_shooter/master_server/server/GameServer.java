@@ -118,10 +118,6 @@ public class GameServer {
         gameLoopExecutor = Executors.newScheduledThreadPool(1);
         gameLoopExecutor.scheduleAtFixedRate(
                 () -> {
-                    //                    if (!running) {
-                    //                        return;
-                    //                    }
-
                     if (gameState.isRoundActive()) {
                         gameState.update();
 
@@ -376,3 +372,4 @@ public class GameServer {
         }
     }
 }
+

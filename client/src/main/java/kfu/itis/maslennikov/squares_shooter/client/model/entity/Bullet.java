@@ -7,7 +7,6 @@ public class Bullet {
     private int ownerId;
 
     private static final float GRAVITY = 0.25f;
-    private static final float AIR_FRICTION = 0.002f;
 
     public Bullet(float x, float y, float vx, float vy, float damage, int ownerId) {
         this.x = x;
@@ -26,7 +25,7 @@ public class Bullet {
     }
 
     public boolean isOutOfBounds() {
-        return x < -10 || x > 810 || y < -10 || y > 610;
+        return x < -10 || x > 1930 || y < -666 || y > 1090;  // было x > 810, y > 610
     }
 
     public double getAngle() {

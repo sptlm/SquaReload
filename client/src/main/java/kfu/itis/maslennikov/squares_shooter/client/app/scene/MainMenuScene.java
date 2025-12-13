@@ -40,7 +40,7 @@ public class MainMenuScene {
         layout.setPadding(new Insets(50));
         layout.getChildren().addAll(titleLabel, networkButton, lanButton, exitButton);
 
-        return new Scene(layout, 450, 400);
+        return new Scene(layout, 400, 400);
     }
 
     public Scene getScene() {

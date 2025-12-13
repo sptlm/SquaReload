@@ -9,17 +9,17 @@ public class Player {
 
     private float health;
     private float maxHealth = 100;
-    private float size = 40;
-    private float speed = 5;
+    private float size = 50;
+    private float speed = 6;
 
     private float bulletSpeed = 13;
-    private float fireRate = 1f;
+    private float fireRate = 2f;
     private float damage = 20;
 
     private String movement = "STOP";
     private boolean onGround = false;
-    private final float JUMP_FORCE = 15;
-    private final float GRAVITY = 0.8f;
+    private final float JUMP_FORCE = 17;
+    private final float GRAVITY = 0.9f;
     private final float ACCELERATION = 0.1f;
     private final float FRICTION = 0.15f;
 
@@ -63,7 +63,7 @@ public class Player {
         y += vy;
 
         if (x < 0) x = 0;
-        if (x > 800 - size) x = 800 - size;
+        if (x > 1920 - size) x = 1920 - size;
 
         // Проверка коллизии с платформами
         onGround = false;
@@ -75,7 +75,7 @@ public class Player {
         }
 
         // Падение за пределы карты
-        if (y > 600) {
+        if (y > 1080) {
             health = 0;
         }
     }
