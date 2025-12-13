@@ -392,7 +392,7 @@ public class GameApplication {
 
         // Полоса HP
         gc.setFill(Color.DARKGRAY);
-        gc.fillRoundRect(30, GAME_HEIGHT - 40, 180, 20, 5, 5);
+        gc.fillRoundRect(30, GAME_HEIGHT - 55, 180, 20, 5, 5);
 
         gc.setFill(myColor);
         float myMaxHealth = myPlayerId == 0 ? player1MaxHealth : player2MaxHealth;
@@ -401,13 +401,13 @@ public class GameApplication {
         }
 
         float healthPercent = myHealth / myMaxHealth;
-        gc.fillRoundRect(30, GAME_HEIGHT - 40, 180 * healthPercent, 20, 5, 5);
+        gc.fillRoundRect(30, GAME_HEIGHT - 55, 180 * healthPercent, 20, 5, 5);
 
         // Значение HP
         gc.setFont(Font.font("Arial", 16));
         gc.setFill(Color.WHITE);
         gc.setTextAlign(TextAlignment.CENTER);
-        gc.fillText(String.format("%.0f", myHealth), 120, GAME_HEIGHT - 25);
+        gc.fillText(String.format("%.0f", myHealth), 120, GAME_HEIGHT - 40);
         gc.setTextAlign(TextAlignment.LEFT);
 
         // Индикаторы раундов - мой игрок (левая сторона)
