@@ -36,7 +36,7 @@
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>kfu.itis.maslennikov.squares_shooter.client.server.MasterServer</mainClass>
+                            <mainClass>kfu.itis.maslennikov.squares_shooter.master_server.server.MasterServer</mainClass>
                         </manifest>
                     </archive>
                 </configuration>

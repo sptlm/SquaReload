@@ -59,7 +59,7 @@
                     <archive>
                         <manifest>
                             <addClasspath>true</addClasspath>
-                            <mainClass>kfu.itis.maslennikov.squares_shooter.client.app.MainApplication</mainClass>
+                            <mainClass>kfu.itis.maslennikov.squares_shooter.client.app.Launcher</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
