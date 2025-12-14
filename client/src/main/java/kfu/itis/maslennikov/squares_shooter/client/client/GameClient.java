@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
-import kfu.itis.maslennikov.squares_shooter.client.app.GameApplication;
+import kfu.itis.maslennikov.squares_shooter.client.app.game.GameApplication;
 import kfu.itis.maslennikov.squares_shooter.client.protocol.MessageType;
 
 public class GameClient {

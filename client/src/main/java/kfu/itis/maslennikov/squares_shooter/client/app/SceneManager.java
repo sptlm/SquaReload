@@ -2,11 +2,12 @@ package kfu.itis.maslennikov.squares_shooter.client.app;
 
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import kfu.itis.maslennikov.squares_shooter.client.app.game.GameApplication;
 import kfu.itis.maslennikov.squares_shooter.client.app.scene.ClientSetupScene;
 import kfu.itis.maslennikov.squares_shooter.client.app.scene.LANMenuScene;
 import kfu.itis.maslennikov.squares_shooter.client.app.scene.MainMenuScene;
-import kfu.itis.maslennikov.squares_shooter.client.app.scene.NetworkLobbyScene;
 import kfu.itis.maslennikov.squares_shooter.client.app.scene.ServerSetupScene;
+import kfu.itis.maslennikov.squares_shooter.client.app.scene.lobby.NetworkLobbyScene;
 import kfu.itis.maslennikov.squares_shooter.client.model.ConnectionConfig;
 
 public class SceneManager {

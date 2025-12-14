@@ -284,28 +284,28 @@ public class GameMap {
                 platforms.add(new PlatformTile(1620, 1044, 300, 20));
 
                 // Уровень 1 - разделен туннелем
-                platforms.add(new PlatformTile(250, 900, 610, 20));   // Левая часть
-                platforms.add(new PlatformTile(1060, 900, 610, 20));  // Правая часть
+                platforms.add(new PlatformTile(250, 900, 610, 20)); // Левая часть
+                platforms.add(new PlatformTile(1060, 900, 610, 20)); // Правая часть
                 // Туннель между 860 и 1060 (ширина 200)
 
                 // Уровень 2 - разделен туннелем
-                platforms.add(new PlatformTile(350, 750, 510, 20));   // Левая часть
-                platforms.add(new PlatformTile(1060, 750, 410, 20));  // Правая часть
+                platforms.add(new PlatformTile(350, 750, 510, 20)); // Левая часть
+                platforms.add(new PlatformTile(1060, 750, 410, 20)); // Правая часть
                 // Туннель между 910 и 1110 (ширина 200)
 
                 // Уровень 3 - разделен туннелем
-                platforms.add(new PlatformTile(300, 600, 560, 20));   // Левая часть
-                platforms.add(new PlatformTile(1060, 600, 560, 20));  // Правая часть
+                platforms.add(new PlatformTile(300, 600, 560, 20)); // Левая часть
+                platforms.add(new PlatformTile(1060, 600, 560, 20)); // Правая часть
                 // Туннель между 860 и 1060 (ширина 200)
 
                 // Уровень 4 - разделен туннелем (более узкий туннель)
-                platforms.add(new PlatformTile(560, 450, 300, 20));   // Левая часть
-                platforms.add(new PlatformTile(1060, 450, 300, 20));  // Правая часть
+                platforms.add(new PlatformTile(560, 450, 300, 20)); // Левая часть
+                platforms.add(new PlatformTile(1060, 450, 300, 20)); // Правая часть
                 // Туннель между 860 и 1060 (ширина 200)
 
                 // Уровень 5 - разделен туннелем
-                platforms.add(new PlatformTile(450, 300, 410, 20));   // Левая часть
-                platforms.add(new PlatformTile(1060, 300, 410, 20));  // Правая часть
+                platforms.add(new PlatformTile(450, 300, 410, 20)); // Левая часть
+                platforms.add(new PlatformTile(1060, 300, 410, 20)); // Правая часть
                 // Туннель между 860 и 1060 (ширина 200)
 
                 // Крыша - сплошная платформа (туннель заканчивается)

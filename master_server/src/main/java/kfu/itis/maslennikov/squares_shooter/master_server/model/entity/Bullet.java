@@ -25,7 +25,7 @@ public class Bullet {
     }
 
     public boolean isOutOfBounds() {
-        return x < -10 || x > 1930 || y < -666 || y > 1090;  // было x > 810, y > 610
+        return x < -10 || x > 1930 || y < -666 || y > 1090; // было x > 810, y > 610
     }
 
     public double getAngle() {
@@ -56,4 +56,3 @@ public class Bullet {
         return ownerId;
     }
 }
-

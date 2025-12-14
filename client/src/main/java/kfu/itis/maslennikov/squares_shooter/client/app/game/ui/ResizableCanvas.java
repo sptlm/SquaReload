@@ -1,4 +1,4 @@
-package kfu.itis.maslennikov.squares_shooter.client.app;
+package kfu.itis.maslennikov.squares_shooter.client.app.game.ui;
 
 import javafx.scene.canvas.Canvas;
 
