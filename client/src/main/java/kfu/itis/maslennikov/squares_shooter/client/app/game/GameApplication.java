@@ -86,7 +86,7 @@ public class GameApplication {
 
     public void start(Stage stage) {
         this.stage = stage;
-        stage.setTitle("Platformer Shooter");
+        stage.setTitle("Squareload");
 
         // Создаём корневой контейнер
         BorderPane root = new BorderPane();
